@@ -1,3 +1,9 @@
+## qdrant-v8.4.2 (2026-11-28)
+
+### Fix
+
+- **qdrant**: require pragmatiks-sdk 34 for the protocol 10 host (PRA-502)
+
 ## qdrant-v8.4.1 (2026-11-24)
 
 ### Fix
