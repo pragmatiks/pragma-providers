@@ -1,3 +1,9 @@
+## supabase-v6.3.2 (2026-11-28)
+
+### Fix
+
+- **supabase**: require pragmatiks-sdk 34 for the protocol 10 host (PRA-502)
+
 ## supabase-v6.3.1 (2026-11-24)
 
 ### Fix
