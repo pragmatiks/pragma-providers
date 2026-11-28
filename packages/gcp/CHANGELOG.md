@@ -1,3 +1,9 @@
+## gcp-v7.3.16 (2026-11-28)
+
+### Fix
+
+- **gcp**: require pragmatiks-sdk 34 for the protocol 10 host (PRA-502)
+
 ## gcp-v7.3.15 (2026-11-24)
 
 ### Fix
