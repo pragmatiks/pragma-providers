@@ -1,3 +1,9 @@
+## pragma-v8.1.2 (2026-11-28)
+
+### Fix
+
+- **pragma**: require pragmatiks-sdk 34 for the protocol 10 host (PRA-502)
+
 ## pragma-v8.1.1 (2026-11-24)
 
 ### Fix
