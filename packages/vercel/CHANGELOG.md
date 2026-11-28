@@ -1,3 +1,9 @@
+## vercel-v7.0.2 (2026-11-28)
+
+### Fix
+
+- **vercel**: require pragmatiks-sdk 34 for the protocol 10 host (PRA-502)
+
 ## vercel-v7.0.1 (2026-11-24)
 
 ### Fix
