@@ -1,3 +1,9 @@
+## agno-v2.3.2 (2026-11-28)
+
+### Fix
+
+- **agno**: require pragmatiks-sdk 34 for the protocol 10 host (PRA-502)
+
 ## agno-v2.3.1 (2026-11-24)
 
 ### Fix
