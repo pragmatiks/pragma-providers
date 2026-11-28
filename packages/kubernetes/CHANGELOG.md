@@ -1,3 +1,9 @@
+## kubernetes-v2.6.2 (2026-11-28)
+
+### Fix
+
+- **kubernetes**: require pragmatiks-sdk 34 for the protocol 10 host (PRA-502)
+
 ## kubernetes-v2.6.1 (2026-11-24)
 
 ### Fix
