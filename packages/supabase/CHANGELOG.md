@@ -1,3 +1,9 @@
+## supabase-v6.3.4 (2026-11-29)
+
+### Fix
+
+- **deps**: update pragmatiks-sdk to v35.0.1 (#229)
+
 ## supabase-v6.3.3 (2026-11-29)
 
 ### Fix
