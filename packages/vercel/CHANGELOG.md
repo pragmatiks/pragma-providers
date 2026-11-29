@@ -1,3 +1,13 @@
+## vercel-v7.0.4 (2026-11-29)
+
+### Fix
+
+- **deps**: update pragmatiks-sdk to v35.0.1 (#229)
+
+### Refactor
+
+- **vercel**: drop habitual leading underscores (PRA-1061)
+
 ## vercel-v7.0.3 (2026-11-29)
 
 ### Fix
