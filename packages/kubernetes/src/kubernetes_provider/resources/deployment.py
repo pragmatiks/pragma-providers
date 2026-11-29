@@ -217,7 +217,7 @@ class Deployment(Resource[DeploymentConfig, DeploymentOutputs]):
     """
 
     @asynccontextmanager
-    async def _get_client(self):
+    async def get_client(self):
         """Yield lightkube client from the kubernetes config dependency.
 
         Yields:
@@ -228,7 +228,7 @@ class Deployment(Resource[DeploymentConfig, DeploymentOutputs]):
         async with cluster_config.build_client() as client:
             yield client
 
-    def _build_probe(self, config: ProbeConfig) -> Probe | None:
+    def build_probe(self, config: ProbeConfig) -> Probe | None:
         """Build probe from config.
 
         Returns:
@@ -248,7 +248,7 @@ class Deployment(Resource[DeploymentConfig, DeploymentOutputs]):
             failureThreshold=config.failure_threshold,
         )
 
-    def _build_container(self, config: ContainerConfig) -> Container:
+    def build_container(self, config: ContainerConfig) -> Container:
         """Build container from config.
 
         Args:
@@ -332,17 +332,17 @@ class Deployment(Resource[DeploymentConfig, DeploymentOutputs]):
             )
 
         if config.liveness_probe:
-            container.livenessProbe = self._build_probe(config.liveness_probe)
+            container.livenessProbe = self.build_probe(config.liveness_probe)
 
         if config.readiness_probe:
-            container.readinessProbe = self._build_probe(config.readiness_probe)
+            container.readinessProbe = self.build_probe(config.readiness_probe)
 
         if config.startup_probe:
-            container.startupProbe = self._build_probe(config.startup_probe)
+            container.startupProbe = self.build_probe(config.startup_probe)
 
         return container
 
-    def _build_deployment(self) -> K8sDeployment:
+    def build_deployment(self) -> K8sDeployment:
         """Build Kubernetes Deployment object from config.
 
         Returns:
@@ -350,7 +350,7 @@ class Deployment(Resource[DeploymentConfig, DeploymentOutputs]):
         """
         selector = self.resolved(self.config.selector)
         labels = self.resolved(self.config.labels) or selector
-        containers = [self._build_container(c) for c in self.resolved(self.config.containers)]
+        containers = [self.build_container(c) for c in self.resolved(self.config.containers)]
 
         strategy = DeploymentStrategy(type=self.resolved(self.config.strategy))
 
@@ -407,9 +407,9 @@ class Deployment(Resource[DeploymentConfig, DeploymentOutputs]):
             RuntimeError: If this resource's earlier deployment is being deleted.
             TimeoutError: If the rollout does not complete within the rollout timeout.
         """
-        desired = self._build_deployment()
+        desired = self.build_deployment()
 
-        async with self._get_client() as client:
+        async with self.get_client() as client:
             try:
                 await create_object(client, desired)
             except AlreadyExistsError as error:
@@ -433,7 +433,7 @@ class Deployment(Resource[DeploymentConfig, DeploymentOutputs]):
             AlreadyExistsError: If the deployment carries no ``pragma.io/resource`` annotation naming this
                 resource.
         """
-        async with self._get_client() as client:
+        async with self.get_client() as client:
             deployment = await fetch_own_object(
                 client, K8sDeployment, self.id, self.name, self.resolved(self.config.namespace), MarkerRefusal.OBSERVE
             )
@@ -455,8 +455,8 @@ class Deployment(Resource[DeploymentConfig, DeploymentOutputs]):
         Raises:
             TimeoutError: If the rollout does not complete within the rollout timeout.
         """
-        async with self._get_client() as client:
-            await client.apply(self._build_deployment(), field_manager=FIELD_MANAGER, force=True)
+        async with self.get_client() as client:
+            await client.apply(self.build_deployment(), field_manager=FIELD_MANAGER, force=True)
 
             deployment = await wait_for_rollout(client, K8sDeployment, self.name, self.resolved(self.config.namespace))
 
@@ -470,7 +470,7 @@ class Deployment(Resource[DeploymentConfig, DeploymentOutputs]):
         Raises:
             TimeoutError: If the deployment is still present after the deletion timeout.
         """
-        async with self._get_client() as client:
+        async with self.get_client() as client:
             await delete_object(client, K8sDeployment, self.name, self.resolved(self.config.namespace))
             await wait_for_absence(client, K8sDeployment, self.name, self.resolved(self.config.namespace))
 
@@ -481,7 +481,7 @@ class Deployment(Resource[DeploymentConfig, DeploymentOutputs]):
             Vitals: nominal, impaired or down by ready replicas, down when the
             Deployment is absent.
         """
-        async with self._get_client() as client:
+        async with self.get_client() as client:
             deployment = await fetch_object(client, K8sDeployment, self.name, self.resolved(self.config.namespace))
 
         if deployment is None:
@@ -509,7 +509,7 @@ class Deployment(Resource[DeploymentConfig, DeploymentOutputs]):
         namespace = self.resolved(self.config.namespace)
         labels = self.resolved(self.config.selector)
 
-        async with self._get_client() as client:
+        async with self.get_client() as client:
             async for entry in read_selected_pod_logs(client, namespace, labels, since, tail):
                 yield entry
 
@@ -536,7 +536,7 @@ class Deployment(Resource[DeploymentConfig, DeploymentOutputs]):
         namespace = self.resolved(self.config.namespace)
         labels = self.resolved(self.config.selector)
 
-        async with self._get_client() as client:
+        async with self.get_client() as client:
             async with aclosing(follow_selected_pod_logs(client, namespace, labels, since, tail)) as entries:
                 async for entry in entries:
                     yield entry

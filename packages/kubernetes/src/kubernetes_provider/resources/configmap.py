@@ -83,7 +83,7 @@ class ConfigMap(Resource[ConfigMapConfig, ConfigMapOutputs]):
     """
 
     @asynccontextmanager
-    async def _get_client(self):
+    async def get_client(self):
         """Yield lightkube client from the kubernetes config dependency.
 
         Yields:
@@ -94,7 +94,7 @@ class ConfigMap(Resource[ConfigMapConfig, ConfigMapOutputs]):
         async with cluster_config.build_client() as client:
             yield client
 
-    def _build_configmap(self) -> K8sConfigMap:
+    def build_configmap(self) -> K8sConfigMap:
         """Build Kubernetes ConfigMap object from config.
 
         Returns:
@@ -131,9 +131,9 @@ class ConfigMap(Resource[ConfigMapConfig, ConfigMapOutputs]):
                 did not create.
             RuntimeError: If this resource's earlier configmap is being deleted.
         """
-        desired = self._build_configmap()
+        desired = self.build_configmap()
 
-        async with self._get_client() as client:
+        async with self.get_client() as client:
             try:
                 configmap = await create_object(client, desired)
             except AlreadyExistsError as error:
@@ -153,7 +153,7 @@ class ConfigMap(Resource[ConfigMapConfig, ConfigMapOutputs]):
             AlreadyExistsError: If the configmap carries no ``pragma.io/resource`` annotation naming this
                 resource.
         """
-        async with self._get_client() as client:
+        async with self.get_client() as client:
             configmap = await fetch_own_object(
                 client, K8sConfigMap, self.id, self.name, self.resolved(self.config.namespace), MarkerRefusal.OBSERVE
             )
@@ -172,8 +172,8 @@ class ConfigMap(Resource[ConfigMapConfig, ConfigMapOutputs]):
         Returns:
             ConfigMapOutputs with updated configmap details.
         """
-        async with self._get_client() as client:
-            configmap = await client.apply(self._build_configmap(), field_manager=FIELD_MANAGER, force=True)
+        async with self.get_client() as client:
+            configmap = await client.apply(self.build_configmap(), field_manager=FIELD_MANAGER, force=True)
 
         return self.build_outputs(configmap)
 
@@ -185,7 +185,7 @@ class ConfigMap(Resource[ConfigMapConfig, ConfigMapOutputs]):
         Raises:
             TimeoutError: If the configmap is still present after the deletion timeout.
         """
-        async with self._get_client() as client:
+        async with self.get_client() as client:
             await delete_object(client, K8sConfigMap, self.name, self.resolved(self.config.namespace))
             await wait_for_absence(client, K8sConfigMap, self.name, self.resolved(self.config.namespace))
 
@@ -195,7 +195,7 @@ class ConfigMap(Resource[ConfigMapConfig, ConfigMapOutputs]):
         Returns:
             Vitals: nominal when the ConfigMap exists, down when it is absent.
         """
-        async with self._get_client() as client:
+        async with self.get_client() as client:
             configmap = await fetch_object(client, K8sConfigMap, self.name, self.resolved(self.config.namespace))
 
         if configmap is None:
