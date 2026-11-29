@@ -177,7 +177,7 @@ class KubernetesConfig(Resource[ConfigConfig, ConfigOutputs]):
 
     computed = True
 
-    async def validate_mode(self) -> None:
+    async def validate_client_prerequisites(self) -> None:
         """Validate that the configured mode can produce a client.
 
         Raises:
@@ -284,7 +284,7 @@ class KubernetesConfig(Resource[ConfigConfig, ConfigOutputs]):
         Returns:
             ConfigOutputs with the mode.
         """
-        await self.validate_mode()
+        await self.validate_client_prerequisites()
 
         return ConfigOutputs(mode=self.resolved(self.config.mode))
 
@@ -297,7 +297,7 @@ class KubernetesConfig(Resource[ConfigConfig, ConfigOutputs]):
         Returns:
             ConfigOutputs with the mode.
         """
-        await self.validate_mode()
+        await self.validate_client_prerequisites()
 
         return ConfigOutputs(mode=self.resolved(self.config.mode))
 
