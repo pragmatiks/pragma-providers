@@ -1,3 +1,9 @@
+## gcp-v7.3.19 (2026-11-29)
+
+### Fix
+
+- **deps**: update pragmatiks-sdk to v35.1.0 (#230)
+
 ## gcp-v7.3.18 (2026-11-29)
 
 ### Fix
