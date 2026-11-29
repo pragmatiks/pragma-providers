@@ -1,3 +1,9 @@
+## github-v6.3.5 (2026-11-29)
+
+### Fix
+
+- **deps**: update pragmatiks-sdk to v35.1.0 (#230)
+
 ## github-v6.3.4 (2026-11-29)
 
 ### Fix
