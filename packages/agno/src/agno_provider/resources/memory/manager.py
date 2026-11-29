@@ -140,7 +140,7 @@ class MemoryManager(AgnoResource[MemoryManagerConfig, MemoryManagerOutputs, Memo
             debug_mode=spec.debug_mode,
         )
 
-    async def _build_spec(self) -> MemoryManagerSpec:
+    async def resolve_spec(self) -> MemoryManagerSpec:
         """Build spec from current config and resolved dependencies.
 
         Creates a specification that can be serialized and used to
@@ -177,13 +177,13 @@ class MemoryManager(AgnoResource[MemoryManagerConfig, MemoryManagerOutputs, Memo
             debug_mode=self.resolved(self.config.debug_mode),
         )
 
-    async def _build_outputs(self) -> MemoryManagerOutputs:
+    async def build_outputs(self) -> MemoryManagerOutputs:
         """Build outputs from current config.
 
         Returns:
             MemoryManagerOutputs with spec.
         """
-        return MemoryManagerOutputs(spec=await self._build_spec())
+        return MemoryManagerOutputs(spec=await self.resolve_spec())
 
     async def on_create(self) -> MemoryManagerOutputs:
         """Create resource and return serializable outputs.
@@ -191,7 +191,7 @@ class MemoryManager(AgnoResource[MemoryManagerConfig, MemoryManagerOutputs, Memo
         Returns:
             MemoryManagerOutputs with configuration metadata.
         """
-        return await self._build_outputs()
+        return await self.build_outputs()
 
     async def on_update(self, previous_config: MemoryManagerConfig | None) -> MemoryManagerOutputs:  # noqa: ARG002
         """Update resource and return serializable outputs.
@@ -199,7 +199,7 @@ class MemoryManager(AgnoResource[MemoryManagerConfig, MemoryManagerOutputs, Memo
         Returns:
             MemoryManagerOutputs with updated configuration metadata.
         """
-        return await self._build_outputs()
+        return await self.build_outputs()
 
     async def on_delete(self) -> None:
         """Delete is a no-op since this resource is stateless."""

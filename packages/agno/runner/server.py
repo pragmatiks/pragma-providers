@@ -29,7 +29,7 @@ logger = logging.getLogger("agno_runner")
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s %(message)s")
 
 
-def _exit_with_error(message: str) -> NoReturn:
+def exit_with_error(message: str) -> NoReturn:
     """Log a structured error and exit with status 1.
 
     Args:
@@ -40,7 +40,7 @@ def _exit_with_error(message: str) -> NoReturn:
     sys.exit(1)
 
 
-def _load_specs_json(raw: str) -> dict[str, Any]:
+def decode_specs_json(raw: str) -> dict[str, Any]:
     """Decode the AGNO_SPECS_JSON string into a dict.
 
     Args:
@@ -52,15 +52,15 @@ def _load_specs_json(raw: str) -> dict[str, Any]:
     try:
         payload = json.loads(raw)
     except json.JSONDecodeError as exc:
-        _exit_with_error(f"AGNO_SPECS_JSON is not valid JSON: {exc.msg} at line {exc.lineno} column {exc.colno}")
+        exit_with_error(f"AGNO_SPECS_JSON is not valid JSON: {exc.msg} at line {exc.lineno} column {exc.colno}")
 
     if not isinstance(payload, dict):
-        _exit_with_error(f"AGNO_SPECS_JSON must be a JSON object, got {type(payload).__name__}")
+        exit_with_error(f"AGNO_SPECS_JSON must be a JSON object, got {type(payload).__name__}")
 
     return payload
 
 
-def _extract_entity_dicts(payload: dict[str, Any], key: str) -> list[dict[str, Any]]:
+def extract_entity_dicts(payload: dict[str, Any], key: str) -> list[dict[str, Any]]:
     """Read a list of spec dicts from the payload, validating the shape.
 
     Args:
@@ -73,16 +73,16 @@ def _extract_entity_dicts(payload: dict[str, Any], key: str) -> list[dict[str, A
     value = payload.get(key, []) or []
 
     if not isinstance(value, list):
-        _exit_with_error(f"AGNO_SPECS_JSON.{key} must be a list, got {type(value).__name__}")
+        exit_with_error(f"AGNO_SPECS_JSON.{key} must be a list, got {type(value).__name__}")
 
     for index, item in enumerate(value):
         if not isinstance(item, dict):
-            _exit_with_error(f"AGNO_SPECS_JSON.{key}[{index}] must be an object, got {type(item).__name__}")
+            exit_with_error(f"AGNO_SPECS_JSON.{key}[{index}] must be an object, got {type(item).__name__}")
 
     return value
 
 
-def _parse_specs_payload(raw: str) -> tuple[list[AgentSpec], list[TeamSpec]]:
+def parse_specs_payload(raw: str) -> tuple[list[AgentSpec], list[TeamSpec]]:
     """Parse the AGNO_SPECS_JSON payload into typed spec lists.
 
     Args:
@@ -91,14 +91,14 @@ def _parse_specs_payload(raw: str) -> tuple[list[AgentSpec], list[TeamSpec]]:
     Returns:
         Tuple of (agent_specs, team_specs) parsed from the payload.
     """
-    payload = _load_specs_json(raw)
+    payload = decode_specs_json(raw)
 
-    agent_dicts = _extract_entity_dicts(payload, "agents")
-    team_dicts = _extract_entity_dicts(payload, "teams")
-    workflow_dicts = _extract_entity_dicts(payload, "workflows")
+    agent_dicts = extract_entity_dicts(payload, "agents")
+    team_dicts = extract_entity_dicts(payload, "teams")
+    workflow_dicts = extract_entity_dicts(payload, "workflows")
 
     if workflow_dicts:
-        _exit_with_error("AGNO_SPECS_JSON.workflows is reserved and must be empty in this runner image")
+        exit_with_error("AGNO_SPECS_JSON.workflows is reserved and must be empty in this runner image")
 
     agent_specs: list[AgentSpec] = []
     for index, item in enumerate(agent_dicts):
@@ -107,7 +107,7 @@ def _parse_specs_payload(raw: str) -> tuple[list[AgentSpec], list[TeamSpec]]:
         except Exception as exc:
             name = item.get("name") if isinstance(item, dict) else None
             label = f"name={name!r}" if name else f"index={index}"
-            _exit_with_error(f"AGNO_SPECS_JSON.agents[{index}] is not a valid AgentSpec ({label}): {exc}")
+            exit_with_error(f"AGNO_SPECS_JSON.agents[{index}] is not a valid AgentSpec ({label}): {exc}")
 
     team_specs: list[TeamSpec] = []
     for index, item in enumerate(team_dicts):
@@ -116,15 +116,15 @@ def _parse_specs_payload(raw: str) -> tuple[list[AgentSpec], list[TeamSpec]]:
         except Exception as exc:
             name = item.get("name") if isinstance(item, dict) else None
             label = f"name={name!r}" if name else f"index={index}"
-            _exit_with_error(f"AGNO_SPECS_JSON.teams[{index}] is not a valid TeamSpec ({label}): {exc}")
+            exit_with_error(f"AGNO_SPECS_JSON.teams[{index}] is not a valid TeamSpec ({label}): {exc}")
 
     if not agent_specs and not team_specs:
-        _exit_with_error("AGNO_SPECS_JSON must include at least one agent or team spec")
+        exit_with_error("AGNO_SPECS_JSON must include at least one agent or team spec")
 
     return agent_specs, team_specs
 
 
-def _build_agent_os_name(agent_specs: list[AgentSpec], team_specs: list[TeamSpec]) -> str:
+def build_agent_os_name(agent_specs: list[AgentSpec], team_specs: list[TeamSpec]) -> str:
     """Derive a stable AgentOS instance name from the first provided entity.
 
     Args:
@@ -140,7 +140,7 @@ def _build_agent_os_name(agent_specs: list[AgentSpec], team_specs: list[TeamSpec
     return team_specs[0].name
 
 
-def _build_agent(spec: AgentSpec) -> AgnoAgent:
+def build_agent(spec: AgentSpec) -> AgnoAgent:
     """Reconstruct a single Agent from its spec with a clear error surface.
 
     Args:
@@ -152,10 +152,10 @@ def _build_agent(spec: AgentSpec) -> AgnoAgent:
     try:
         return Agent.from_spec(spec)
     except Exception as exc:
-        _exit_with_error(f"failed to reconstruct agent name={spec.name!r}: {type(exc).__name__}: {exc}")
+        exit_with_error(f"failed to reconstruct agent name={spec.name!r}: {type(exc).__name__}: {exc}")
 
 
-def _build_team(spec: TeamSpec) -> AgnoTeam:
+def build_team(spec: TeamSpec) -> AgnoTeam:
     """Reconstruct a single Team from its spec with a clear error surface.
 
     Args:
@@ -167,7 +167,7 @@ def _build_team(spec: TeamSpec) -> AgnoTeam:
     try:
         return Team.from_spec(spec)
     except Exception as exc:
-        _exit_with_error(f"failed to reconstruct team name={spec.name!r}: {type(exc).__name__}: {exc}")
+        exit_with_error(f"failed to reconstruct team name={spec.name!r}: {type(exc).__name__}: {exc}")
 
 
 def build_app():  # noqa: ANN201
@@ -184,16 +184,16 @@ def build_app():  # noqa: ANN201
     specs_json = os.environ.get("AGNO_SPECS_JSON")
 
     if not specs_json:
-        _exit_with_error("AGNO_SPECS_JSON environment variable is required")
+        exit_with_error("AGNO_SPECS_JSON environment variable is required")
 
     authorization = bool(os.environ.get("JWT_VERIFICATION_KEY"))
 
-    agent_specs, team_specs = _parse_specs_payload(specs_json)
+    agent_specs, team_specs = parse_specs_payload(specs_json)
 
     agent_os = AgentOS(
-        name=_build_agent_os_name(agent_specs, team_specs),
-        agents=[_build_agent(spec) for spec in agent_specs],
-        teams=[_build_team(spec) for spec in team_specs],
+        name=build_agent_os_name(agent_specs, team_specs),
+        agents=[build_agent(spec) for spec in agent_specs],
+        teams=[build_team(spec) for spec in team_specs],
         workflows=[],
         authorization=authorization,
         telemetry=False,

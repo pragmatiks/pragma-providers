@@ -109,7 +109,7 @@ class Knowledge(AgnoResource[KnowledgeConfig, KnowledgeOutputs, KnowledgeSpec]):
             max_results=spec.max_results,
         )
 
-    def _build_spec(self) -> KnowledgeSpec:
+    def build_spec(self) -> KnowledgeSpec:
         """Build spec from resolved dependencies.
 
         Creates a specification that can be serialized and used to
@@ -144,7 +144,7 @@ class Knowledge(AgnoResource[KnowledgeConfig, KnowledgeOutputs, KnowledgeSpec]):
             embedder_spec=embedder_spec,
         )
 
-    def _get_pip_dependencies(self) -> list[str]:
+    def collect_pip_dependencies(self) -> list[str]:
         """Aggregate pip dependencies from vectordb and embedder.
 
         Returns:
@@ -165,7 +165,7 @@ class Knowledge(AgnoResource[KnowledgeConfig, KnowledgeOutputs, KnowledgeSpec]):
 
         return sorted(deps)
 
-    async def _build_outputs(self) -> KnowledgeOutputs:
+    async def resolve_outputs(self) -> KnowledgeOutputs:
         """Build outputs from resolved dependencies.
 
         Returns:
@@ -177,8 +177,8 @@ class Knowledge(AgnoResource[KnowledgeConfig, KnowledgeOutputs, KnowledgeSpec]):
             await self.config.embedder.resolve()
 
         return KnowledgeOutputs(
-            pip_dependencies=self._get_pip_dependencies(),
-            spec=self._build_spec(),
+            pip_dependencies=self.collect_pip_dependencies(),
+            spec=self.build_spec(),
         )
 
     async def on_create(self) -> KnowledgeOutputs:
@@ -187,7 +187,7 @@ class Knowledge(AgnoResource[KnowledgeConfig, KnowledgeOutputs, KnowledgeSpec]):
         Returns:
             KnowledgeOutputs with pip dependencies and spec.
         """
-        return await self._build_outputs()
+        return await self.resolve_outputs()
 
     async def on_update(self, previous_config: KnowledgeConfig | None) -> KnowledgeOutputs:  # noqa: ARG002
         """Update resource and return serializable outputs.
@@ -195,7 +195,7 @@ class Knowledge(AgnoResource[KnowledgeConfig, KnowledgeOutputs, KnowledgeSpec]):
         Returns:
             KnowledgeOutputs with updated pip dependencies and spec.
         """
-        return await self._build_outputs()
+        return await self.resolve_outputs()
 
     async def on_delete(self) -> None:
         """Delete is a no-op since this resource is stateless."""

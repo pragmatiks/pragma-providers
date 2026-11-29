@@ -56,7 +56,7 @@ class DbPostgresSpec(AgnoSpec):
             url = self.connection_url
 
             if self.user is not None and self.password is not None:
-                url = self._inject_credentials(url, self.user, self.password)
+                url = self.inject_credentials(url, self.user, self.password)
 
             return url.replace("postgresql://", "postgresql+psycopg_async://")
 
@@ -75,7 +75,7 @@ class DbPostgresSpec(AgnoSpec):
         return f"postgresql+psycopg_async://{encoded_user}:{encoded_pass}@{self.host}:{port}/{self.database}"
 
     @staticmethod
-    def _inject_credentials(url: str, username: str, password: str) -> str:
+    def inject_credentials(url: str, username: str, password: str) -> str:
         """Inject credentials into URL if not already present.
 
         Args:
@@ -214,7 +214,7 @@ class DbPostgres(AgnoResource[DbPostgresConfig, DbPostgresOutputs, DbPostgresSpe
 
         return AsyncPostgresDb(**kwargs)
 
-    def _build_spec(self) -> DbPostgresSpec:
+    def build_spec(self) -> DbPostgresSpec:
         """Build the database specification for runtime reconstruction.
 
         Returns:
@@ -256,15 +256,15 @@ class DbPostgres(AgnoResource[DbPostgresConfig, DbPostgresOutputs, DbPostgresSpe
             approvals_table=self.resolved(self.config.approvals_table),
         )
 
-    def _build_outputs(self) -> DbPostgresOutputs:
+    def build_outputs(self) -> DbPostgresOutputs:
         """Build outputs from current config.
 
         Returns:
             DbPostgresOutputs with spec.
         """
-        return DbPostgresOutputs(spec=self._build_spec())
+        return DbPostgresOutputs(spec=self.build_spec())
 
-    def _build_url(self) -> str:
+    def build_url(self) -> str:
         """Build the async PostgreSQL connection URL.
 
         Returns:
@@ -274,7 +274,7 @@ class DbPostgres(AgnoResource[DbPostgresConfig, DbPostgresOutputs, DbPostgresSpe
             url = str(self.config.connection_url)
 
             if self.config.username is not None and self.config.password is not None:
-                url = self._inject_credentials(url, str(self.config.username), str(self.config.password))
+                url = self.inject_credentials(url, str(self.config.username), str(self.config.password))
 
             return url.replace("postgresql://", "postgresql+psycopg_async://")
 
@@ -287,7 +287,7 @@ class DbPostgres(AgnoResource[DbPostgresConfig, DbPostgresOutputs, DbPostgresSpe
             f"@{self.config.host}:{self.config.port}/{self.config.database}"
         )
 
-    def _inject_credentials(self, url: str, username: str, password: str) -> str:
+    def inject_credentials(self, url: str, username: str, password: str) -> str:
         """Inject credentials into URL if not already present.
 
         Credentials are URL-encoded to handle special characters like @, :, /, %.
@@ -320,7 +320,7 @@ class DbPostgres(AgnoResource[DbPostgresConfig, DbPostgresOutputs, DbPostgresSpe
         Returns:
             DbPostgresOutputs with configuration metadata.
         """
-        return self._build_outputs()
+        return self.build_outputs()
 
     async def on_update(self, previous_config: DbPostgresConfig | None) -> DbPostgresOutputs:  # noqa: ARG002
         """Update resource and return serializable outputs.
@@ -328,7 +328,7 @@ class DbPostgres(AgnoResource[DbPostgresConfig, DbPostgresOutputs, DbPostgresSpe
         Returns:
             DbPostgresOutputs with updated configuration metadata.
         """
-        return self._build_outputs()
+        return self.build_outputs()
 
     async def on_delete(self) -> None:
         """Delete is a no-op since this resource is stateless."""

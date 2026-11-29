@@ -109,7 +109,7 @@ class EmbedderOpenAI(AgnoResource[EmbedderOpenAIConfig, EmbedderOpenAIOutputs, E
             api_key=spec.api_key.get_secret_value(),
         )
 
-    def _build_spec(self) -> EmbedderOpenAISpec:
+    def build_spec(self) -> EmbedderOpenAISpec:
         """Build spec from current config.
 
         Creates a specification that can be serialized and used to
@@ -127,7 +127,7 @@ class EmbedderOpenAI(AgnoResource[EmbedderOpenAIConfig, EmbedderOpenAIOutputs, E
             base_url=self.resolved(self.config.base_url),
         )
 
-    def _build_outputs(self) -> EmbedderOpenAIOutputs:
+    def build_outputs(self) -> EmbedderOpenAIOutputs:
         """Build outputs from current config.
 
         Returns:
@@ -135,7 +135,7 @@ class EmbedderOpenAI(AgnoResource[EmbedderOpenAIConfig, EmbedderOpenAIOutputs, E
         """
         return EmbedderOpenAIOutputs(
             pip_dependencies=[],
-            spec=self._build_spec(),
+            spec=self.build_spec(),
         )
 
     async def on_create(self) -> EmbedderOpenAIOutputs:
@@ -144,7 +144,7 @@ class EmbedderOpenAI(AgnoResource[EmbedderOpenAIConfig, EmbedderOpenAIOutputs, E
         Returns:
             EmbedderOpenAIOutputs with pip dependencies and spec.
         """
-        return self._build_outputs()
+        return self.build_outputs()
 
     async def on_update(self, previous_config: EmbedderOpenAIConfig | None) -> EmbedderOpenAIOutputs:  # noqa: ARG002
         """Update returns serializable metadata with spec.
@@ -155,7 +155,7 @@ class EmbedderOpenAI(AgnoResource[EmbedderOpenAIConfig, EmbedderOpenAIOutputs, E
         Returns:
             EmbedderOpenAIOutputs with pip dependencies and spec.
         """
-        return self._build_outputs()
+        return self.build_outputs()
 
     async def on_delete(self) -> None:
         """Delete is a no-op since this resource is stateless."""

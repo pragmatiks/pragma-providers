@@ -139,7 +139,7 @@ class VectordbQdrant(AgnoResource[VectordbQdrantConfig, VectordbQdrantOutputs, V
 
         return Qdrant(**kwargs)
 
-    def _build_spec(self) -> VectordbQdrantSpec:
+    def build_spec(self) -> VectordbQdrantSpec:
         """Build spec from current config.
 
         Creates a specification that can be serialized and used to
@@ -166,14 +166,14 @@ class VectordbQdrant(AgnoResource[VectordbQdrantConfig, VectordbQdrantOutputs, V
             embedder_spec=embedder_spec,
         )
 
-    def _build_outputs(self) -> VectordbQdrantOutputs:
+    def build_outputs(self) -> VectordbQdrantOutputs:
         """Build outputs from current config.
 
         Returns:
             VectordbQdrantOutputs with spec and no pip dependencies.
         """
         return VectordbQdrantOutputs(
-            spec=self._build_spec(),
+            spec=self.build_spec(),
             pip_dependencies=[],
         )
 
@@ -183,7 +183,7 @@ class VectordbQdrant(AgnoResource[VectordbQdrantConfig, VectordbQdrantOutputs, V
         Returns:
             VectordbQdrantOutputs with configuration metadata.
         """
-        return self._build_outputs()
+        return self.build_outputs()
 
     async def on_update(self, previous_config: VectordbQdrantConfig | None) -> VectordbQdrantOutputs:  # noqa: ARG002
         """Update resource and return serializable outputs.
@@ -191,7 +191,7 @@ class VectordbQdrant(AgnoResource[VectordbQdrantConfig, VectordbQdrantOutputs, V
         Returns:
             VectordbQdrantOutputs with updated configuration metadata.
         """
-        return self._build_outputs()
+        return self.build_outputs()
 
     async def on_delete(self) -> None:
         """Delete is a no-op since this resource is stateless."""

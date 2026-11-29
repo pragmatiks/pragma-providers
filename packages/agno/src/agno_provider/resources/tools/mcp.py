@@ -165,7 +165,7 @@ class ToolsMCP(AgnoResource[ToolsMCPConfig, ToolsMCPOutputs, ToolsMCPSpec]):
 
         return MCPTools(**kwargs)
 
-    def _build_spec(self) -> ToolsMCPSpec:
+    def build_spec(self) -> ToolsMCPSpec:
         """Build spec from current config.
 
         Creates a specification that can be serialized and used to
@@ -174,7 +174,7 @@ class ToolsMCP(AgnoResource[ToolsMCPConfig, ToolsMCPOutputs, ToolsMCPSpec]):
         Returns:
             ToolsMCPSpec with configuration.
         """
-        env = self._resolve_env()
+        env = self.resolve_env()
 
         args: list[str] | None = None
         command = self.resolved(self.config.command)
@@ -190,20 +190,20 @@ class ToolsMCP(AgnoResource[ToolsMCPConfig, ToolsMCPOutputs, ToolsMCPSpec]):
             command=command,
             args=args,
             env=env,
-            transport=self._infer_transport(),
+            transport=self.infer_transport(),
             requires_confirmation_tools=self.resolved(self.config.requires_confirmation_tools),
             external_execution_tools=self.resolved(self.config.external_execution_tools),
         )
 
-    def _build_outputs(self) -> ToolsMCPOutputs:
+    def build_outputs(self) -> ToolsMCPOutputs:
         """Build outputs from current config.
 
         Returns:
             ToolsMCPOutputs with spec.
         """
-        return ToolsMCPOutputs(spec=self._build_spec())
+        return ToolsMCPOutputs(spec=self.build_spec())
 
-    def _resolve_env(self) -> dict[str, str] | None:
+    def resolve_env(self) -> dict[str, str] | None:
         """Resolve environment variables to strings.
 
         Field values are resolved by the SDK before lifecycle handlers run,
@@ -214,7 +214,7 @@ class ToolsMCP(AgnoResource[ToolsMCPConfig, ToolsMCPOutputs, ToolsMCPSpec]):
         """
         return stringify_values(self.resolved(self.config.env))
 
-    def _resolve_headers(self) -> dict[str, str] | None:
+    def resolve_headers(self) -> dict[str, str] | None:
         """Resolve static headers to strings.
 
         Returns:
@@ -222,7 +222,7 @@ class ToolsMCP(AgnoResource[ToolsMCPConfig, ToolsMCPOutputs, ToolsMCPSpec]):
         """
         return stringify_values(self.resolved(self.config.headers))
 
-    def _build_header_provider(self) -> Any:
+    def build_header_provider(self) -> Any:
         """Build a header_provider function for MCPTools.
 
         Combines static headers from config with optional RunContext headers.
@@ -230,7 +230,7 @@ class ToolsMCP(AgnoResource[ToolsMCPConfig, ToolsMCPOutputs, ToolsMCPSpec]):
         Returns:
             A callable header_provider or None if no headers configured.
         """
-        static_headers = self._resolve_headers()
+        static_headers = self.resolve_headers()
         include_run_context = self.config.include_run_context_headers
 
         if not static_headers and not include_run_context:
@@ -266,7 +266,7 @@ class ToolsMCP(AgnoResource[ToolsMCPConfig, ToolsMCPOutputs, ToolsMCPSpec]):
 
         return header_provider
 
-    def _build_mcp_tools(self) -> MCPTools:
+    def build_mcp_tools(self) -> MCPTools:
         """Build MCPTools instance from config.
 
         Returns:
@@ -285,7 +285,7 @@ class ToolsMCP(AgnoResource[ToolsMCPConfig, ToolsMCPOutputs, ToolsMCPSpec]):
         if self.config.transport:
             kwargs["transport"] = self.config.transport
 
-        env = self._resolve_env()
+        env = self.resolve_env()
         if env:
             kwargs["env"] = env
 
@@ -304,13 +304,13 @@ class ToolsMCP(AgnoResource[ToolsMCPConfig, ToolsMCPOutputs, ToolsMCPSpec]):
         if self.config.external_execution_tools:
             kwargs["external_execution_required_tools"] = self.config.external_execution_tools
 
-        header_provider = self._build_header_provider()
+        header_provider = self.build_header_provider()
         if header_provider:
             kwargs["header_provider"] = header_provider
 
         return MCPTools(**kwargs)
 
-    def _infer_transport(self) -> Literal["sse", "stdio", "streamable-http"]:
+    def infer_transport(self) -> Literal["sse", "stdio", "streamable-http"]:
         """Infer transport type from config.
 
         Returns:
@@ -333,7 +333,7 @@ class ToolsMCP(AgnoResource[ToolsMCPConfig, ToolsMCPOutputs, ToolsMCPSpec]):
         Returns:
             Configured MCPTools instance (not connected).
         """
-        return self._build_mcp_tools()
+        return self.build_mcp_tools()
 
     async def on_create(self) -> ToolsMCPOutputs:
         """Create resource and return serializable outputs.
@@ -341,7 +341,7 @@ class ToolsMCP(AgnoResource[ToolsMCPConfig, ToolsMCPOutputs, ToolsMCPSpec]):
         Returns:
             ToolsMCPOutputs with spec.
         """
-        return self._build_outputs()
+        return self.build_outputs()
 
     async def on_update(self, previous_config: ToolsMCPConfig | None) -> ToolsMCPOutputs:  # noqa: ARG002
         """Update resource and return serializable outputs.
@@ -352,7 +352,7 @@ class ToolsMCP(AgnoResource[ToolsMCPConfig, ToolsMCPOutputs, ToolsMCPSpec]):
         Returns:
             ToolsMCPOutputs with spec.
         """
-        return self._build_outputs()
+        return self.build_outputs()
 
     async def on_delete(self) -> None:
         """Delete is a no-op since this resource is stateless."""

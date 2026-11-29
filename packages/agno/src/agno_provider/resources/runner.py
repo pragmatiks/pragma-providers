@@ -72,7 +72,7 @@ def build_default_runner_image() -> str:
     return f"{RUNNER_IMAGE_REPOSITORY}:{version('pragmatiks-agno')}"
 
 
-def _find_duplicates(names: list[str]) -> list[str]:
+def find_duplicates(names: list[str]) -> list[str]:
     """Return names that appear more than once, in order of first repeat.
 
     Args:
@@ -195,12 +195,12 @@ class RunnerConfig(Config):
         agent_names = [dep.name for dep in self.agents]
         team_names = [dep.name for dep in self.teams]
 
-        duplicate_agents = _find_duplicates(agent_names)
+        duplicate_agents = find_duplicates(agent_names)
         if duplicate_agents:
             msg = f"Duplicate agent names on runner: {', '.join(duplicate_agents)}"
             raise ValueError(msg)
 
-        duplicate_teams = _find_duplicates(team_names)
+        duplicate_teams = find_duplicates(team_names)
         if duplicate_teams:
             msg = f"Duplicate team names on runner: {', '.join(duplicate_teams)}"
             raise ValueError(msg)
@@ -276,7 +276,7 @@ class Runner(Resource[RunnerConfig, RunnerOutputs]):
 
     computed = True
 
-    def _runner_name(self) -> str:
+    def runner_name(self) -> str:
         """Get Kubernetes deployment name based on resource name.
 
         Returns:
@@ -284,7 +284,7 @@ class Runner(Resource[RunnerConfig, RunnerOutputs]):
         """
         return f"agno-{self.name}"
 
-    def _service_name(self) -> str:
+    def service_name(self) -> str:
         """Get Kubernetes service name.
 
         Returns:
@@ -292,18 +292,18 @@ class Runner(Resource[RunnerConfig, RunnerOutputs]):
         """
         return f"agno-{self.name}"
 
-    def _labels(self) -> dict[str, str]:
+    def labels(self) -> dict[str, str]:
         """Get labels for Kubernetes resources.
 
         Returns:
             Label dict for selecting pods.
         """
         return {
-            "app": self._runner_name(),
+            "app": self.runner_name(),
             "agno.ai/managed-by": "pragma",
         }
 
-    async def _resolve_namespace_name(self) -> str:
+    async def resolve_namespace_name(self) -> str:
         """Resolve the namespace dependency and return the namespace name.
 
         Returns:
@@ -324,7 +324,7 @@ class Runner(Resource[RunnerConfig, RunnerOutputs]):
 
         return ns.outputs.name
 
-    async def _resolve_entity_specs(self) -> tuple[list[AgentSpec], list[TeamSpec]]:
+    async def resolve_entity_specs(self) -> tuple[list[AgentSpec], list[TeamSpec]]:
         """Resolve every agent and team dependency into their specs.
 
         Returns:
@@ -357,7 +357,7 @@ class Runner(Resource[RunnerConfig, RunnerOutputs]):
 
         return agent_specs, team_specs
 
-    def _build_kubernetes_deployment(
+    def build_kubernetes_deployment(
         self,
         namespace_name: str,
         agent_specs: list[AgentSpec],
@@ -376,7 +376,7 @@ class Runner(Resource[RunnerConfig, RunnerOutputs]):
         Raises:
             RuntimeError: If both agent_specs and team_specs are empty.
         """
-        labels = self._labels()
+        labels = self.labels()
 
         if not agent_specs and not team_specs:
             msg = "Runner requires at least one agent or team spec"
@@ -441,11 +441,11 @@ class Runner(Resource[RunnerConfig, RunnerOutputs]):
 
         return KubernetesDeployment(
             project_id=self.project_id,
-            name=self._runner_name(),
+            name=self.runner_name(),
             config=config,
         )
 
-    def _build_kubernetes_service(self, namespace_name: str) -> Service:
+    def build_kubernetes_service(self, namespace_name: str) -> Service:
         """Build kubernetes/service child resource.
 
         Uses LoadBalancer when public is true, ClusterIP otherwise.
@@ -456,7 +456,7 @@ class Runner(Resource[RunnerConfig, RunnerOutputs]):
         Returns:
             Kubernetes Service resource ready to apply.
         """
-        labels = self._labels()
+        labels = self.labels()
         service_type = "LoadBalancer" if self.config.public else "ClusterIP"
 
         config = ServiceConfig(
@@ -471,11 +471,11 @@ class Runner(Resource[RunnerConfig, RunnerOutputs]):
 
         return Service(
             project_id=self.project_id,
-            name=self._service_name(),
+            name=self.service_name(),
             config=config,
         )
 
-    def _build_service_url(self, namespace_name: str) -> str:
+    def build_service_url(self, namespace_name: str) -> str:
         """Build in-cluster service URL.
 
         Args:
@@ -484,9 +484,9 @@ class Runner(Resource[RunnerConfig, RunnerOutputs]):
         Returns:
             In-cluster DNS URL for the service.
         """
-        return f"http://{self._service_name()}.{namespace_name}.svc.cluster.local"
+        return f"http://{self.service_name()}.{namespace_name}.svc.cluster.local"
 
-    def _build_outputs(
+    def build_outputs(
         self,
         namespace_name: str,
         agent_specs: list[AgentSpec],
@@ -503,7 +503,7 @@ class Runner(Resource[RunnerConfig, RunnerOutputs]):
             RunnerOutputs with spec and url.
         """
         runner_spec = RunnerSpec(
-            name=self._runner_name(),
+            name=self.runner_name(),
             namespace=namespace_name,
             agent_specs=agent_specs,
             team_specs=team_specs,
@@ -517,19 +517,19 @@ class Runner(Resource[RunnerConfig, RunnerOutputs]):
 
         return RunnerOutputs(
             spec=runner_spec,
-            url=self._build_service_url(namespace_name),
+            url=self.build_service_url(namespace_name),
         )
 
-    async def _kubernetes_deployment(self) -> KubernetesDeployment:
+    async def resolve_kubernetes_deployment(self) -> KubernetesDeployment:
         """Get kubernetes deployment resource for current spec.
 
         Returns:
             Kubernetes Deployment resource configured for current entities.
         """
-        namespace_name = await self._resolve_namespace_name()
-        agent_specs, team_specs = await self._resolve_entity_specs()
+        namespace_name = await self.resolve_namespace_name()
+        agent_specs, team_specs = await self.resolve_entity_specs()
 
-        return self._build_kubernetes_deployment(namespace_name, agent_specs, team_specs)
+        return self.build_kubernetes_deployment(namespace_name, agent_specs, team_specs)
 
     def log_pending_children(self, recorded_children: dict[str, KubernetesDeployment | Service | None]) -> None:
         """Log each child that is absent or not READY, the reason this pass returns ``ChildrenPending()``.
@@ -561,11 +561,11 @@ class Runner(Resource[RunnerConfig, RunnerOutputs]):
             RuntimeError: If the namespace, an agent or a team dependency has no outputs, or the
                 runner resolves no agent or team spec.
         """
-        namespace_name = await self._resolve_namespace_name()
-        agent_specs, team_specs = await self._resolve_entity_specs()
+        namespace_name = await self.resolve_namespace_name()
+        agent_specs, team_specs = await self.resolve_entity_specs()
 
-        kubernetes_deployment = self._build_kubernetes_deployment(namespace_name, agent_specs, team_specs)
-        kubernetes_service = self._build_kubernetes_service(namespace_name)
+        kubernetes_deployment = self.build_kubernetes_deployment(namespace_name, agent_specs, team_specs)
+        kubernetes_service = self.build_kubernetes_service(namespace_name)
 
         for child in (kubernetes_deployment, kubernetes_service):
             await child.apply()
@@ -580,7 +580,7 @@ class Runner(Resource[RunnerConfig, RunnerOutputs]):
 
             return ChildrenPending()
 
-        return self._build_outputs(namespace_name, agent_specs, team_specs)
+        return self.build_outputs(namespace_name, agent_specs, team_specs)
 
     async def on_create(self) -> RunnerOutputs | ChildrenPending:
         """Create the Kubernetes Deployment and Service as owned children.
@@ -611,7 +611,7 @@ class Runner(Resource[RunnerConfig, RunnerOutputs]):
         Returns:
             Vitals of the owned Deployment: nominal, impaired or down.
         """
-        kubernetes_deployment = await self._kubernetes_deployment()
+        kubernetes_deployment = await self.resolve_kubernetes_deployment()
         return await kubernetes_deployment.vitals()
 
     async def logs(
@@ -628,7 +628,7 @@ class Runner(Resource[RunnerConfig, RunnerOutputs]):
         Yields:
             LogEntry for each log line from pods.
         """
-        kubernetes_deployment = await self._kubernetes_deployment()
+        kubernetes_deployment = await self.resolve_kubernetes_deployment()
 
         async for entry in kubernetes_deployment.logs(since=since, tail=tail):
             yield entry

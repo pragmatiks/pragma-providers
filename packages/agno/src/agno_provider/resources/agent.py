@@ -164,7 +164,7 @@ class AgentOutputs(Outputs):
     pip_dependencies: list[str]
 
 
-def _build_output_schema_class(
+def build_output_schema_class(
     agent_name: str,
     output_schema: dict[str, Any] | None,
 ) -> type[BaseModel] | None:
@@ -313,7 +313,7 @@ class Agent(AgnoResource[AgentConfig, AgentOutputs, AgentSpec]):
         if add_history_to_context is None:
             add_history_to_context = db is not None
 
-        output_schema = _build_output_schema_class(spec.name, spec.output_schema)
+        output_schema = build_output_schema_class(spec.name, spec.output_schema)
 
         return AgnoAgent(
             name=spec.name,
@@ -337,7 +337,7 @@ class Agent(AgnoResource[AgentConfig, AgentOutputs, AgentSpec]):
             enable_session_summaries=spec.enable_session_summaries,
         )
 
-    async def _build_spec(self) -> AgentSpec:
+    async def resolve_spec(self) -> AgentSpec:
         """Build spec from resolved dependencies.
 
         Creates a specification that can be serialized and used to
@@ -424,12 +424,12 @@ class Agent(AgnoResource[AgentConfig, AgentOutputs, AgentSpec]):
             enable_session_summaries=self.resolved(self.config.enable_session_summaries),
         )
 
-    def _get_pip_dependencies(self) -> list[str]:
+    def collect_pip_dependencies(self) -> list[str]:
         """Aggregate pip dependencies from all tool and knowledge dependencies.
 
         Note: This method accesses dependency._resolved directly instead of using
-        await resolve(). This is intentional because _build_spec() is always called
-        first (in _build_outputs), which resolves all dependencies. This method is
+        await resolve(). This is intentional because resolve_spec() is always called
+        first (in build_outputs), which resolves all dependencies. This method is
         synchronous and simply reads the already-resolved values.
 
         Returns:
@@ -451,17 +451,17 @@ class Agent(AgnoResource[AgentConfig, AgentOutputs, AgentSpec]):
 
         return sorted(deps)
 
-    async def _build_outputs(self) -> AgentOutputs:
+    async def build_outputs(self) -> AgentOutputs:
         """Build outputs with spec and pip dependencies.
 
         Returns:
             AgentOutputs with the spec and pip_dependencies.
         """
-        spec = await self._build_spec()
+        spec = await self.resolve_spec()
 
         return AgentOutputs(
             spec=spec,
-            pip_dependencies=self._get_pip_dependencies(),
+            pip_dependencies=self.collect_pip_dependencies(),
         )
 
     async def on_create(self) -> AgentOutputs:
@@ -472,7 +472,7 @@ class Agent(AgnoResource[AgentConfig, AgentOutputs, AgentSpec]):
         Returns:
             AgentOutputs with spec and pip_dependencies.
         """
-        return await self._build_outputs()
+        return await self.build_outputs()
 
     async def on_update(self, previous_config: AgentConfig | None) -> AgentOutputs:  # noqa: ARG002
         """Update agent definition and return serializable outputs.
@@ -483,7 +483,7 @@ class Agent(AgnoResource[AgentConfig, AgentOutputs, AgentSpec]):
         Returns:
             AgentOutputs with updated spec and pip_dependencies.
         """
-        return await self._build_outputs()
+        return await self.build_outputs()
 
     async def on_delete(self) -> None:
         """Delete is a no-op since this resource is stateless."""

@@ -132,7 +132,7 @@ class OpenAIModel(Model[OpenAIModelConfig, OpenAIModelOutputs, OpenAIModelSpec, 
             api_key=spec.api_key.get_secret_value(),
         )
 
-    def _build_spec(self) -> OpenAIModelSpec:
+    def build_spec(self) -> OpenAIModelSpec:
         """Build spec from current config.
 
         Creates a specification that can be serialized and used to
@@ -157,13 +157,13 @@ class OpenAIModel(Model[OpenAIModelConfig, OpenAIModelOutputs, OpenAIModelSpec, 
             base_url=self.resolved(self.config.base_url),
         )
 
-    def _build_outputs(self) -> OpenAIModelOutputs:
+    def build_outputs(self) -> OpenAIModelOutputs:
         """Build outputs from current config.
 
         Returns:
             OpenAIModelOutputs with spec.
         """
-        return OpenAIModelOutputs(spec=self._build_spec())
+        return OpenAIModelOutputs(spec=self.build_spec())
 
     async def on_create(self) -> OpenAIModelOutputs:
         """Create returns serializable outputs with spec.
@@ -171,7 +171,7 @@ class OpenAIModel(Model[OpenAIModelConfig, OpenAIModelOutputs, OpenAIModelSpec, 
         Returns:
             OpenAIModelOutputs with spec.
         """
-        return self._build_outputs()
+        return self.build_outputs()
 
     async def on_update(self, previous_config: OpenAIModelConfig | None) -> OpenAIModelOutputs:  # noqa: ARG002
         """Update returns serializable outputs with spec.
@@ -182,7 +182,7 @@ class OpenAIModel(Model[OpenAIModelConfig, OpenAIModelOutputs, OpenAIModelSpec, 
         Returns:
             OpenAIModelOutputs with spec.
         """
-        return self._build_outputs()
+        return self.build_outputs()
 
     async def on_delete(self) -> None:
         """Delete is a no-op since this resource is stateless."""

@@ -103,7 +103,7 @@ class ToolsWebSearch(AgnoResource[ToolsWebSearchConfig, ToolsWebSearchOutputs, T
         """
         return WebSearchTools(**spec.model_dump(exclude_none=True))
 
-    def _build_spec(self) -> ToolsWebSearchSpec:
+    def build_spec(self) -> ToolsWebSearchSpec:
         """Build spec from current config.
 
         Creates a specification that can be serialized and used to
@@ -123,7 +123,7 @@ class ToolsWebSearch(AgnoResource[ToolsWebSearchConfig, ToolsWebSearchOutputs, T
             verify_ssl=self.resolved(self.config.verify_ssl),
         )
 
-    def _build_outputs(self) -> ToolsWebSearchOutputs:
+    def build_outputs(self) -> ToolsWebSearchOutputs:
         """Build outputs from current config.
 
         Returns:
@@ -131,7 +131,7 @@ class ToolsWebSearch(AgnoResource[ToolsWebSearchConfig, ToolsWebSearchOutputs, T
         """
         return ToolsWebSearchOutputs(
             pip_dependencies=["ddgs>=8.0.0"],
-            spec=self._build_spec(),
+            spec=self.build_spec(),
         )
 
     def toolkit(self) -> WebSearchTools:
@@ -140,7 +140,7 @@ class ToolsWebSearch(AgnoResource[ToolsWebSearchConfig, ToolsWebSearchOutputs, T
         Called by dependent resources (e.g., agno/agent) that need
         the actual toolkit object for their tools list.
         """
-        return self.from_spec(self._build_spec())
+        return self.from_spec(self.build_spec())
 
     async def on_create(self) -> ToolsWebSearchOutputs:
         """Create resource and return metadata.
@@ -148,7 +148,7 @@ class ToolsWebSearch(AgnoResource[ToolsWebSearchConfig, ToolsWebSearchOutputs, T
         Returns:
             ToolsWebSearchOutputs with tool names and dependencies.
         """
-        return self._build_outputs()
+        return self.build_outputs()
 
     async def on_update(self, previous_config: ToolsWebSearchConfig | None) -> ToolsWebSearchOutputs:  # noqa: ARG002
         """Update resource and return metadata.
@@ -159,7 +159,7 @@ class ToolsWebSearch(AgnoResource[ToolsWebSearchConfig, ToolsWebSearchOutputs, T
         Returns:
             ToolsWebSearchOutputs with updated tool names and dependencies.
         """
-        return self._build_outputs()
+        return self.build_outputs()
 
     async def on_delete(self) -> None:
         """Delete is a no-op since this resource is stateless."""
