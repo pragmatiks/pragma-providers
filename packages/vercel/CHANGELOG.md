@@ -1,3 +1,9 @@
+## vercel-v7.0.3 (2026-11-29)
+
+### Fix
+
+- **deps**: update pragmatiks-sdk to v35.0.0
+
 ## vercel-v7.0.2 (2026-11-28)
 
 ### Fix
