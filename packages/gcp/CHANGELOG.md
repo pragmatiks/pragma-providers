@@ -1,3 +1,13 @@
+## gcp-v7.3.18 (2026-11-29)
+
+### Fix
+
+- **deps**: update pragmatiks-sdk to v35.0.1 (#229)
+
+### Refactor
+
+- **gcp**: drop habitual leading underscores (PRA-1061)
+
 ## gcp-v7.3.17 (2026-11-29)
 
 ### Fix
