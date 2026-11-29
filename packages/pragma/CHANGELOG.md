@@ -1,3 +1,9 @@
+## pragma-v8.1.5 (2026-11-29)
+
+### Fix
+
+- **deps**: update pragmatiks-sdk to v35.1.0 (#230)
+
 ## pragma-v8.1.4 (2026-11-29)
 
 ### Fix
