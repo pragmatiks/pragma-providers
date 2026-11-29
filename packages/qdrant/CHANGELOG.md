@@ -1,3 +1,9 @@
+## qdrant-v8.4.3 (2026-11-29)
+
+### Fix
+
+- **deps**: update pragmatiks-sdk to v35.0.0
+
 ## qdrant-v8.4.2 (2026-11-28)
 
 ### Fix
