@@ -156,7 +156,7 @@ class Service(Resource[ServiceConfig, ServiceOutputs]):
     """
 
     @asynccontextmanager
-    async def _get_client(self):
+    async def get_client(self):
         """Yield lightkube client from the kubernetes config dependency.
 
         Yields:
@@ -167,7 +167,7 @@ class Service(Resource[ServiceConfig, ServiceOutputs]):
         async with cluster_config.build_client() as client:
             yield client
 
-    def _build_service(self) -> K8sService:
+    def build_service(self) -> K8sService:
         """Build Kubernetes Service object from config.
 
         Returns:
@@ -287,9 +287,9 @@ class Service(Resource[ServiceConfig, ServiceOutputs]):
             ApiError: If reading a LoadBalancer Service for its address fails, including when it
                 no longer exists.
         """
-        desired = self._build_service()
+        desired = self.build_service()
 
-        async with self._get_client() as client:
+        async with self.get_client() as client:
             try:
                 service = await create_object(client, desired)
             except AlreadyExistsError as error:
@@ -313,7 +313,7 @@ class Service(Resource[ServiceConfig, ServiceOutputs]):
             AlreadyExistsError: If the service carries no ``pragma.io/resource`` annotation naming this
                 resource.
         """
-        async with self._get_client() as client:
+        async with self.get_client() as client:
             service = await fetch_own_object(
                 client, K8sService, self.id, self.name, self.resolved(self.config.namespace), MarkerRefusal.OBSERVE
             )
@@ -342,7 +342,7 @@ class Service(Resource[ServiceConfig, ServiceOutputs]):
         """
         desired_headless = self.config.type == "Headless" or self.config.cluster_ip == "None"
 
-        async with self._get_client() as client:
+        async with self.get_client() as client:
             live_service = await fetch_object(client, K8sService, self.name, self.resolved(self.config.namespace))
             live_headless = live_service is not None and self.build_outputs(live_service).cluster_ip == "None"
 
@@ -354,7 +354,7 @@ class Service(Resource[ServiceConfig, ServiceOutputs]):
                 )
                 raise ValueError(message)
 
-            service = await client.apply(self._build_service(), field_manager=FIELD_MANAGER, force=True)
+            service = await client.apply(self.build_service(), field_manager=FIELD_MANAGER, force=True)
             ready_service = await self.wait_until_ready(client, service)
 
         return self.build_outputs(ready_service)
@@ -367,7 +367,7 @@ class Service(Resource[ServiceConfig, ServiceOutputs]):
         Raises:
             TimeoutError: If the service is still present after the deletion timeout.
         """
-        async with self._get_client() as client:
+        async with self.get_client() as client:
             await delete_object(client, K8sService, self.name, self.resolved(self.config.namespace))
             await wait_for_absence(client, K8sService, self.name, self.resolved(self.config.namespace))
 
@@ -378,7 +378,7 @@ class Service(Resource[ServiceConfig, ServiceOutputs]):
             Vitals: nominal when the Service has endpoints, impaired when it has
             none, down when the Service is absent.
         """
-        async with self._get_client() as client:
+        async with self.get_client() as client:
             service = await fetch_object(client, K8sService, self.name, self.resolved(self.config.namespace))
             endpoints = await fetch_object(client, Endpoints, self.name, self.resolved(self.config.namespace))
 

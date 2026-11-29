@@ -43,7 +43,7 @@ SERVICE_ACCOUNT_PATH = "/var/run/secrets/kubernetes.io/serviceaccount"
 KUBECONFIG_ALLOWED_ROOT = Path("/etc/pragma-kubeconfig")
 
 
-def _validate_kubeconfig_path(raw_path: str) -> Path:
+def validate_kubeconfig_path(raw_path: str) -> Path:
     """Validate a kubeconfig file path against the allowed root.
 
     Kubeconfig files must live under :data:`KUBECONFIG_ALLOWED_ROOT` to
@@ -177,7 +177,7 @@ class KubernetesConfig(Resource[ConfigConfig, ConfigOutputs]):
 
     computed = True
 
-    async def _validate(self) -> None:
+    async def validate_mode(self) -> None:
         """Validate that the configured mode can produce a client.
 
         Raises:
@@ -206,7 +206,7 @@ class KubernetesConfig(Resource[ConfigConfig, ConfigOutputs]):
 
         if self.config.mode == "kubeconfig_file":
             assert self.config.kubeconfig_path is not None
-            resolved = _validate_kubeconfig_path(self.resolved(self.config.kubeconfig_path))
+            resolved = validate_kubeconfig_path(self.resolved(self.config.kubeconfig_path))
 
             KubeConfig.from_file(str(resolved))
             return
@@ -252,7 +252,7 @@ class KubernetesConfig(Resource[ConfigConfig, ConfigOutputs]):
 
         if self.config.mode == "kubeconfig_file":
             assert self.config.kubeconfig_path is not None
-            resolved = _validate_kubeconfig_path(self.resolved(self.config.kubeconfig_path))
+            resolved = validate_kubeconfig_path(self.resolved(self.config.kubeconfig_path))
             kubeconfig = KubeConfig.from_file(str(resolved))
             return AsyncClient(config=kubeconfig)
 
@@ -284,7 +284,7 @@ class KubernetesConfig(Resource[ConfigConfig, ConfigOutputs]):
         Returns:
             ConfigOutputs with the mode.
         """
-        await self._validate()
+        await self.validate_mode()
 
         return ConfigOutputs(mode=self.resolved(self.config.mode))
 
@@ -297,7 +297,7 @@ class KubernetesConfig(Resource[ConfigConfig, ConfigOutputs]):
         Returns:
             ConfigOutputs with the mode.
         """
-        await self._validate()
+        await self.validate_mode()
 
         return ConfigOutputs(mode=self.resolved(self.config.mode))
 

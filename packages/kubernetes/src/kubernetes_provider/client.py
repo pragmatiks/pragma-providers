@@ -21,7 +21,7 @@ if TYPE_CHECKING:
 SCOPES = ["https://www.googleapis.com/auth/cloud-platform"]
 
 
-def _get_access_token(credentials: dict[str, Any] | str) -> str:
+def request_access_token(credentials: dict[str, Any] | str) -> str:
     """Get access token from GCP credentials.
 
     Supports both service account and authorized_user credential types.
@@ -70,7 +70,7 @@ def build_kubeconfig_from_gke(
     Returns:
         Configured lightkube KubeConfig.
     """
-    token = _get_access_token(credentials)
+    token = request_access_token(credentials)
 
     kubeconfig = {
         "apiVersion": "v1",

@@ -72,7 +72,7 @@ class Namespace(Resource[NamespaceConfig, NamespaceOutputs]):
     """
 
     @asynccontextmanager
-    async def _get_client(self):
+    async def get_client(self):
         """Yield lightkube client from the kubernetes config dependency.
 
         Yields:
@@ -83,7 +83,7 @@ class Namespace(Resource[NamespaceConfig, NamespaceOutputs]):
         async with cluster_config.build_client() as client:
             yield client
 
-    def _build_namespace(self) -> K8sNamespace:
+    def build_namespace(self) -> K8sNamespace:
         """Build Kubernetes Namespace object from config.
 
         Returns:
@@ -118,9 +118,9 @@ class Namespace(Resource[NamespaceConfig, NamespaceOutputs]):
                 did not create.
             RuntimeError: If this resource's earlier namespace is being deleted.
         """
-        desired = self._build_namespace()
+        desired = self.build_namespace()
 
-        async with self._get_client() as client:
+        async with self.get_client() as client:
             try:
                 namespace = await create_object(client, desired)
             except AlreadyExistsError as error:
@@ -140,7 +140,7 @@ class Namespace(Resource[NamespaceConfig, NamespaceOutputs]):
             AlreadyExistsError: If the namespace carries no ``pragma.io/resource`` annotation naming this
                 resource.
         """
-        async with self._get_client() as client:
+        async with self.get_client() as client:
             namespace = await fetch_own_object(client, K8sNamespace, self.id, self.name, None, MarkerRefusal.OBSERVE)
 
         if namespace is None:
@@ -157,8 +157,8 @@ class Namespace(Resource[NamespaceConfig, NamespaceOutputs]):
         Returns:
             NamespaceOutputs with namespace name.
         """
-        async with self._get_client() as client:
-            namespace = await client.apply(self._build_namespace(), field_manager=FIELD_MANAGER, force=True)
+        async with self.get_client() as client:
+            namespace = await client.apply(self.build_namespace(), field_manager=FIELD_MANAGER, force=True)
 
         return self.build_outputs(namespace)
 
@@ -171,7 +171,7 @@ class Namespace(Resource[NamespaceConfig, NamespaceOutputs]):
         Raises:
             TimeoutError: If the namespace is still present after the deletion timeout.
         """
-        async with self._get_client() as client:
+        async with self.get_client() as client:
             await delete_object(client, K8sNamespace, self.name)
             await wait_for_absence(client, K8sNamespace, self.name, timeout_seconds=NAMESPACE_DELETION_TIMEOUT_SECONDS)
 
@@ -182,7 +182,7 @@ class Namespace(Resource[NamespaceConfig, NamespaceOutputs]):
             Vitals: nominal when Active, impaired in any other phase, down when
             the Namespace is absent.
         """
-        async with self._get_client() as client:
+        async with self.get_client() as client:
             namespace = await fetch_object(client, K8sNamespace, self.name)
 
         if namespace is None:

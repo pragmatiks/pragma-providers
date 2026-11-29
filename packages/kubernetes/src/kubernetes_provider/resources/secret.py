@@ -91,7 +91,7 @@ class Secret(Resource[SecretConfig, SecretOutputs]):
     """
 
     @asynccontextmanager
-    async def _get_client(self):
+    async def get_client(self):
         """Yield lightkube client from the kubernetes config dependency.
 
         Yields:
@@ -102,7 +102,7 @@ class Secret(Resource[SecretConfig, SecretOutputs]):
         async with cluster_config.build_client() as client:
             yield client
 
-    def _encode_data(self, data: dict[str, str]) -> dict[str, str]:
+    def encode_data(self, data: dict[str, str]) -> dict[str, str]:
         """Base64 encode data values.
 
         Args:
@@ -113,7 +113,7 @@ class Secret(Resource[SecretConfig, SecretOutputs]):
         """
         return {k: base64.b64encode(v.encode()).decode() for k, v in data.items()}
 
-    def _build_secret(self) -> K8sSecret:
+    def build_secret(self) -> K8sSecret:
         """Build Kubernetes Secret object from config.
 
         Returns:
@@ -125,7 +125,7 @@ class Secret(Resource[SecretConfig, SecretOutputs]):
         )
 
         if self.config.data:
-            secret.data = self._encode_data(self.resolved(self.config.data))
+            secret.data = self.encode_data(self.resolved(self.config.data))
 
         if self.config.string_data:
             secret.stringData = self.resolved(self.config.string_data)
@@ -168,9 +168,9 @@ class Secret(Resource[SecretConfig, SecretOutputs]):
                 did not create.
             RuntimeError: If this resource's earlier secret is being deleted.
         """
-        desired = self._build_secret()
+        desired = self.build_secret()
 
-        async with self._get_client() as client:
+        async with self.get_client() as client:
             try:
                 secret = await create_object(client, desired)
             except AlreadyExistsError as error:
@@ -190,7 +190,7 @@ class Secret(Resource[SecretConfig, SecretOutputs]):
             AlreadyExistsError: If the secret carries no ``pragma.io/resource`` annotation naming this
                 resource.
         """
-        async with self._get_client() as client:
+        async with self.get_client() as client:
             secret = await fetch_own_object(
                 client, K8sSecret, self.id, self.name, self.resolved(self.config.namespace), MarkerRefusal.OBSERVE
             )
@@ -209,8 +209,8 @@ class Secret(Resource[SecretConfig, SecretOutputs]):
         Returns:
             SecretOutputs with updated secret details.
         """
-        async with self._get_client() as client:
-            secret = await client.apply(self._build_secret(), field_manager=FIELD_MANAGER, force=True)
+        async with self.get_client() as client:
+            secret = await client.apply(self.build_secret(), field_manager=FIELD_MANAGER, force=True)
 
         return self.build_outputs(secret)
 
@@ -222,7 +222,7 @@ class Secret(Resource[SecretConfig, SecretOutputs]):
         Raises:
             TimeoutError: If the secret is still present after the deletion timeout.
         """
-        async with self._get_client() as client:
+        async with self.get_client() as client:
             await delete_object(client, K8sSecret, self.name, self.resolved(self.config.namespace))
             await wait_for_absence(client, K8sSecret, self.name, self.resolved(self.config.namespace))
 
@@ -232,7 +232,7 @@ class Secret(Resource[SecretConfig, SecretOutputs]):
         Returns:
             Vitals: nominal when the Secret exists, down when it is absent.
         """
-        async with self._get_client() as client:
+        async with self.get_client() as client:
             secret = await fetch_object(client, K8sSecret, self.name, self.resolved(self.config.namespace))
 
         if secret is None:
