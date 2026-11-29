@@ -1,3 +1,14 @@
+## agno-v2.3.4 (2026-11-29)
+
+### Fix
+
+- **deps**: update pragmatiks-sdk to v35.0.1 (#229)
+
+### Refactor
+
+- **agno**: use one validate verb and state the resolved-dependency contract (PRA-1061)
+- **agno**: drop habitual leading underscores (PRA-1061)
+
 ## agno-v2.3.3 (2026-11-29)
 
 ### Fix
