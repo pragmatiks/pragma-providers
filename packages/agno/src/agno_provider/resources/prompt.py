@@ -116,7 +116,7 @@ class Prompt(AgnoResource[PromptConfig, PromptOutputs, PromptSpec]):
         """
         return spec.rendered
 
-    def _render(self) -> str:
+    def render(self) -> str:
         """Render the prompt text.
 
         Returns:
@@ -139,13 +139,13 @@ class Prompt(AgnoResource[PromptConfig, PromptOutputs, PromptSpec]):
 
         return "\n".join(parts)
 
-    def _build_spec(self) -> PromptSpec:
+    def build_spec(self) -> PromptSpec:
         """Build the prompt specification with rendered instructions.
 
         Returns:
             PromptSpec with instructions, variables, and rendered text.
         """
-        rendered = self._render()
+        rendered = self.render()
         variables = self.resolved(self.config.variables) or None
 
         return PromptSpec(
@@ -154,13 +154,13 @@ class Prompt(AgnoResource[PromptConfig, PromptOutputs, PromptSpec]):
             rendered=rendered,
         )
 
-    def _build_outputs(self) -> PromptOutputs:
+    def build_outputs(self) -> PromptOutputs:
         """Build outputs from current config.
 
         Returns:
             PromptOutputs with spec.
         """
-        return PromptOutputs(spec=self._build_spec())
+        return PromptOutputs(spec=self.build_spec())
 
     async def on_create(self) -> PromptOutputs:
         """Create resource and return rendered outputs.
@@ -168,7 +168,7 @@ class Prompt(AgnoResource[PromptConfig, PromptOutputs, PromptSpec]):
         Returns:
             PromptOutputs with rendered text and instruction count.
         """
-        return self._build_outputs()
+        return self.build_outputs()
 
     async def on_update(self, previous_config: PromptConfig | None) -> PromptOutputs:  # noqa: ARG002
         """Update resource and return re-rendered outputs.
@@ -179,7 +179,7 @@ class Prompt(AgnoResource[PromptConfig, PromptOutputs, PromptSpec]):
         Returns:
             PromptOutputs with updated rendered text.
         """
-        return self._build_outputs()
+        return self.build_outputs()
 
     async def on_delete(self) -> None:
         """Delete is a no-op since this resource is stateless."""

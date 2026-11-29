@@ -47,7 +47,7 @@ startup.
 """
 
 
-def _build_thinking_param(
+def build_thinking_param(
     thinking_mode: ThinkingMode,
     thinking_budget_tokens: int | None,
 ) -> dict[str, Any] | None:
@@ -74,7 +74,7 @@ def _build_thinking_param(
     return {"type": "enabled", "budget_tokens": thinking_budget_tokens}
 
 
-def _build_output_config_param(
+def build_output_config_param(
     thinking_mode: ThinkingMode,
     effort: EffortLevel | None,
 ) -> dict[str, Any] | None:
@@ -100,7 +100,7 @@ def _build_output_config_param(
     return {"effort": effort}
 
 
-def _validate_thinking_fields(
+def check_thinking_fields(
     thinking_mode: Field[ThinkingMode],
     thinking_budget_tokens: Field[int] | None,
     effort: Field[EffortLevel] | None,
@@ -211,7 +211,7 @@ class AnthropicModelSpec(AgnoSpec):
             ValueError: If ``thinking_budget_tokens`` is greater than or
                 equal to ``max_tokens``.
         """
-        _validate_thinking_fields(self.thinking_mode, self.thinking_budget_tokens, self.effort)
+        check_thinking_fields(self.thinking_mode, self.thinking_budget_tokens, self.effort)
 
         if (
             self.thinking_budget_tokens is not None
@@ -283,7 +283,7 @@ class AnthropicModelConfig(ModelConfig):
                 are concrete integers and the budget is greater than or
                 equal to ``max_tokens``.
         """
-        _validate_thinking_fields(self.thinking_mode, self.thinking_budget_tokens, self.effort)
+        check_thinking_fields(self.thinking_mode, self.thinking_budget_tokens, self.effort)
 
         if (
             isinstance(self.thinking_budget_tokens, int)
@@ -357,17 +357,17 @@ class AnthropicModel(Model[AnthropicModelConfig, AnthropicModelOutputs, Anthropi
             "api_key": spec.api_key.get_secret_value(),
         }
 
-        thinking = _build_thinking_param(spec.thinking_mode, spec.thinking_budget_tokens)
+        thinking = build_thinking_param(spec.thinking_mode, spec.thinking_budget_tokens)
         if thinking is not None:
             kwargs["thinking"] = thinking
 
-        output_config = _build_output_config_param(spec.thinking_mode, spec.effort)
+        output_config = build_output_config_param(spec.thinking_mode, spec.effort)
         if output_config is not None:
             kwargs["output_config"] = output_config
 
         return Claude(**kwargs)
 
-    def _build_spec(self) -> AnthropicModelSpec:
+    def build_spec(self) -> AnthropicModelSpec:
         """Build spec from current config.
 
         Creates a specification that can be serialized and used to
@@ -389,13 +389,13 @@ class AnthropicModel(Model[AnthropicModelConfig, AnthropicModelOutputs, Anthropi
             effort=self.resolved(self.config.effort),
         )
 
-    def _build_outputs(self) -> AnthropicModelOutputs:
+    def build_outputs(self) -> AnthropicModelOutputs:
         """Build outputs from current config.
 
         Returns:
             AnthropicModelOutputs with spec.
         """
-        return AnthropicModelOutputs(spec=self._build_spec())
+        return AnthropicModelOutputs(spec=self.build_spec())
 
     async def on_create(self) -> AnthropicModelOutputs:
         """Validate credentials and model/mode compatibility, then return outputs.
@@ -411,11 +411,11 @@ class AnthropicModel(Model[AnthropicModelConfig, AnthropicModelOutputs, Anthropi
         Returns:
             AnthropicModelOutputs with spec.
         """
-        await self._validate_credentials()
-        self._validate_model_thinking_compatibility()
-        return self._build_outputs()
+        await self.validate_credentials()
+        self.validate_model_thinking_compatibility()
+        return self.build_outputs()
 
-    def _validate_model_thinking_compatibility(self) -> None:
+    def validate_model_thinking_compatibility(self) -> None:
         """Reject model/thinking-mode combinations Anthropic does not accept.
 
         Some Claude families only support one thinking mode — for example,
@@ -464,7 +464,7 @@ class AnthropicModel(Model[AnthropicModelConfig, AnthropicModelOutputs, Anthropi
                 )
                 raise ValueError(msg)
 
-    async def _validate_credentials(self) -> None:
+    async def validate_credentials(self) -> None:
         """Round-trip to Anthropic to verify the API key and model id.
 
         Any error from the Anthropic SDK propagates so the runtime marks
@@ -487,8 +487,8 @@ class AnthropicModel(Model[AnthropicModelConfig, AnthropicModelOutputs, Anthropi
         Returns:
             AnthropicModelOutputs with spec.
         """
-        self._validate_model_thinking_compatibility()
-        return self._build_outputs()
+        self.validate_model_thinking_compatibility()
+        return self.build_outputs()
 
     async def on_delete(self) -> None:
         """Delete is a no-op since this resource is stateless."""

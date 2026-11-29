@@ -297,7 +297,7 @@ class Team(AgnoResource[TeamConfig, TeamOutputs, TeamSpec]):
             enable_session_summaries=spec.enable_session_summaries,
         )
 
-    async def _build_spec(self) -> TeamSpec:
+    async def resolve_spec(self) -> TeamSpec:
         """Build spec from resolved dependencies.
 
         Creates a specification that can be serialized and used to
@@ -398,12 +398,12 @@ class Team(AgnoResource[TeamConfig, TeamOutputs, TeamSpec]):
             enable_session_summaries=self.resolved(self.config.enable_session_summaries),
         )
 
-    def _get_pip_dependencies(self) -> list[str]:
+    def collect_pip_dependencies(self) -> list[str]:
         """Aggregate pip dependencies from all members and team dependencies.
 
         Note: This method accesses dependency._resolved directly instead of using
-        await resolve(). This is intentional because _build_spec() is always called
-        first (in _build_outputs), which resolves all dependencies. This method is
+        await resolve(). This is intentional because resolve_spec() is always called
+        first (in build_outputs), which resolves all dependencies. This method is
         synchronous and simply reads the already-resolved values.
 
         Returns:
@@ -431,18 +431,18 @@ class Team(AgnoResource[TeamConfig, TeamOutputs, TeamSpec]):
 
         return sorted(deps)
 
-    async def _build_outputs(self) -> TeamOutputs:
+    async def build_outputs(self) -> TeamOutputs:
         """Build outputs with spec and pip dependencies.
 
         Returns:
             TeamOutputs with the spec, member_count, and pip_dependencies.
         """
-        spec = await self._build_spec()
+        spec = await self.resolve_spec()
 
         return TeamOutputs(
             spec=spec,
             member_count=len(spec.member_specs),
-            pip_dependencies=self._get_pip_dependencies(),
+            pip_dependencies=self.collect_pip_dependencies(),
         )
 
     async def on_create(self) -> TeamOutputs:
@@ -453,7 +453,7 @@ class Team(AgnoResource[TeamConfig, TeamOutputs, TeamSpec]):
         Returns:
             TeamOutputs with spec, member_count, and pip_dependencies.
         """
-        return await self._build_outputs()
+        return await self.build_outputs()
 
     async def on_update(self, previous_config: TeamConfig | None) -> TeamOutputs:  # noqa: ARG002
         """Update team definition and return serializable outputs.
@@ -464,7 +464,7 @@ class Team(AgnoResource[TeamConfig, TeamOutputs, TeamSpec]):
         Returns:
             TeamOutputs with updated spec, member_count, and pip_dependencies.
         """
-        return await self._build_outputs()
+        return await self.build_outputs()
 
     async def on_delete(self) -> None:
         """Delete is a no-op since this resource is stateless."""

@@ -25,11 +25,12 @@ class AgnoResource[ConfigT: Config, OutputT: Outputs, SpecT: AgnoSpec](Resource[
     """Base class for agno provider resources with spec pattern.
 
     All agno resources follow the spec pattern:
-    - _build_spec() creates a serializable specification
+    - build_spec(), or the async resolve_spec() where dependencies must be
+      resolved first, creates a serializable specification
     - from_spec() reconstructs Agno SDK objects from the spec
     - Outputs contain the spec for runtime reconstruction
 
-    Note: _build_spec and from_spec are not abstract methods because:
-    - Some resources need async _build_spec (to resolve dependencies)
+    Note: the spec builder and from_spec are not abstract methods because:
+    - Some resources build the spec asynchronously (to resolve dependencies)
     - Return types vary significantly between resources
     """
