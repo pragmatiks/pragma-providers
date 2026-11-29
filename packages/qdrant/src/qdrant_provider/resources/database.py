@@ -197,7 +197,7 @@ class Database(Resource[DatabaseConfig, DatabaseOutputs]):
 
         return SecretStr(secrets.token_hex(16))
 
-    def _headless_service_name(self) -> str:
+    def headless_service_name(self) -> str:
         """Get headless service name for pod DNS.
 
         Returns:
@@ -205,7 +205,7 @@ class Database(Resource[DatabaseConfig, DatabaseOutputs]):
         """
         return f"qdrant-{self.name}-headless"
 
-    def _client_service_name(self) -> str:
+    def client_service_name(self) -> str:
         """Get client service name for cluster access.
 
         Returns:
@@ -213,7 +213,7 @@ class Database(Resource[DatabaseConfig, DatabaseOutputs]):
         """
         return f"qdrant-{self.name}"
 
-    def _statefulset_name(self) -> str:
+    def statefulset_name(self) -> str:
         """Get StatefulSet name.
 
         Returns:
@@ -229,7 +229,7 @@ class Database(Resource[DatabaseConfig, DatabaseOutputs]):
         """
         return f"qdrant-{self.name}-api-key"
 
-    def _namespace(self) -> str:
+    def namespace(self) -> str:
         """Get Kubernetes namespace.
 
         Returns:
@@ -237,7 +237,7 @@ class Database(Resource[DatabaseConfig, DatabaseOutputs]):
         """
         return "default"
 
-    def _labels(self) -> dict[str, str]:
+    def labels(self) -> dict[str, str]:
         """Get labels for Kubernetes resources.
 
         Returns:
@@ -286,7 +286,7 @@ class Database(Resource[DatabaseConfig, DatabaseOutputs]):
             field=f"outputs.{API_KEY_SECRET_ENTRY}",
         )
 
-    def _build_headless_service(self) -> Service:
+    def build_headless_service(self) -> Service:
         """Build headless service for pod DNS.
 
         Returns:
@@ -294,9 +294,9 @@ class Database(Resource[DatabaseConfig, DatabaseOutputs]):
         """
         config = ServiceConfig(
             config=self.config.config,
-            namespace=self._namespace(),
+            namespace=self.namespace(),
             type="Headless",
-            selector=self._labels(),
+            selector=self.labels(),
             ports=[
                 PortConfig(name="rest", port=6333, target_port=6333),
                 PortConfig(name="grpc", port=6334, target_port=6334),
@@ -305,11 +305,11 @@ class Database(Resource[DatabaseConfig, DatabaseOutputs]):
 
         return Service(
             project_id=self.project_id,
-            name=self._headless_service_name(),
+            name=self.headless_service_name(),
             config=config,
         )
 
-    def _build_client_service(self) -> Service:
+    def build_client_service(self) -> Service:
         """Build client service with LoadBalancer for external access.
 
         Returns:
@@ -317,9 +317,9 @@ class Database(Resource[DatabaseConfig, DatabaseOutputs]):
         """
         config = ServiceConfig(
             config=self.config.config,
-            namespace=self._namespace(),
+            namespace=self.namespace(),
             type="LoadBalancer",
-            selector=self._labels(),
+            selector=self.labels(),
             ports=[
                 PortConfig(name="rest", port=6333, target_port=6333),
                 PortConfig(name="grpc", port=6334, target_port=6334),
@@ -328,11 +328,11 @@ class Database(Resource[DatabaseConfig, DatabaseOutputs]):
 
         return Service(
             project_id=self.project_id,
-            name=self._client_service_name(),
+            name=self.client_service_name(),
             config=config,
         )
 
-    def _build_statefulset(self, api_key_reference: FieldReference | None) -> StatefulSet:
+    def build_statefulset(self, api_key_reference: FieldReference | None) -> StatefulSet:
         """Build StatefulSet for Qdrant pods.
 
         Args:
@@ -342,7 +342,7 @@ class Database(Resource[DatabaseConfig, DatabaseOutputs]):
         Returns:
             Configured StatefulSet resource.
         """
-        labels = self._labels()
+        labels = self.labels()
 
         resources_config = None
         if self.config.resources:
@@ -398,9 +398,9 @@ class Database(Resource[DatabaseConfig, DatabaseOutputs]):
 
         config = StatefulSetConfig(
             config=self.config.config,
-            namespace=self._namespace(),
+            namespace=self.namespace(),
             replicas=self.config.replicas,
-            service_name=self._headless_service_name(),
+            service_name=self.headless_service_name(),
             selector=labels,
             containers=[container],
             volume_claim_templates=[pvc_template],
@@ -408,7 +408,7 @@ class Database(Resource[DatabaseConfig, DatabaseOutputs]):
 
         return StatefulSet(
             project_id=self.project_id,
-            name=self._statefulset_name(),
+            name=self.statefulset_name(),
             config=config,
         )
 
@@ -481,10 +481,10 @@ class Database(Resource[DatabaseConfig, DatabaseOutputs]):
         api_key = await self.resolve_api_key()
 
         secret = self.build_api_key_secret(api_key)
-        headless_service = self._build_headless_service()
+        headless_service = self.build_headless_service()
         api_key_reference = self.build_api_key_reference(secret) if api_key is not None else None
-        statefulset = self._build_statefulset(api_key_reference)
-        client_service = self._build_client_service()
+        statefulset = self.build_statefulset(api_key_reference)
+        client_service = self.build_client_service()
 
         for child in (secret, headless_service, statefulset, client_service):
             await child.apply()
@@ -554,7 +554,7 @@ class Database(Resource[DatabaseConfig, DatabaseOutputs]):
         Returns:
             Vitals of the underlying StatefulSet: nominal, impaired or down.
         """
-        statefulset = self._build_statefulset(None)
+        statefulset = self.build_statefulset(None)
 
         return await statefulset.vitals()
 
@@ -574,7 +574,7 @@ class Database(Resource[DatabaseConfig, DatabaseOutputs]):
         Yields:
             LogEntry for each log line from Qdrant pods.
         """
-        statefulset = self._build_statefulset(None)
+        statefulset = self.build_statefulset(None)
 
         async for entry in statefulset.logs(since=since, tail=tail):
             yield entry

@@ -107,7 +107,7 @@ class Collection(Resource[CollectionConfig, CollectionOutputs]):
         - on_delete: Delete collection
     """
 
-    def _get_client(self) -> AsyncQdrantClient:
+    def create_client(self) -> AsyncQdrantClient:
         """Get Qdrant async client with configured credentials.
 
         Returns:
@@ -120,7 +120,7 @@ class Collection(Resource[CollectionConfig, CollectionOutputs]):
             api_key=api_key,
         )
 
-    def _get_distance(self) -> models.Distance:
+    def derive_distance(self) -> models.Distance:
         """Map distance string to Qdrant Distance enum.
 
         Returns:
@@ -141,13 +141,13 @@ class Collection(Resource[CollectionConfig, CollectionOutputs]):
         """
         return CollectionOutputs(name=self.resolved(self.config.name))
 
-    async def _create_collection(self, client: AsyncQdrantClient) -> None:
+    async def create_collection(self, client: AsyncQdrantClient) -> None:
         """Create the collection with configured parameters."""
         await client.create_collection(
             collection_name=self.resolved(self.config.name),
             vectors_config=models.VectorParams(
                 size=self.resolved(self.config.vectors).size,
-                distance=self._get_distance(),
+                distance=self.derive_distance(),
                 on_disk=self.resolved(self.config.on_disk),
             ),
             metadata=build_resource_marker(self.id),
@@ -168,7 +168,7 @@ class Collection(Resource[CollectionConfig, CollectionOutputs]):
 
         return (
             live_vectors.size != self.resolved(self.config.vectors).size
-            or live_vectors.distance != self._get_distance()
+            or live_vectors.distance != self.derive_distance()
         )
 
     async def check_server_version(self, client: AsyncQdrantClient) -> None:
@@ -230,11 +230,11 @@ class Collection(Resource[CollectionConfig, CollectionOutputs]):
             Collection metadata needs Qdrant server 1.16 or later; an older server is refused
             before the create, since it would not keep the marker.
         """
-        client = self._get_client()
+        client = self.create_client()
 
         try:
             await self.check_server_version(client)
-            await self._create_collection(client)
+            await self.create_collection(client)
         except UnexpectedResponse as error:
             if not reports_existing_collection(error):
                 raise
@@ -264,7 +264,7 @@ class Collection(Resource[CollectionConfig, CollectionOutputs]):
                 this resource.
             UnexpectedResponse: If the read fails for any reason other than the collection being absent.
         """
-        client = self._get_client()
+        client = self.create_client()
 
         try:
             collection = await self.fetch_collection(client)
@@ -295,7 +295,7 @@ class Collection(Resource[CollectionConfig, CollectionOutputs]):
         name = self.resolved(self.config.name)
         vectors = self.resolved(self.config.vectors)
         on_disk = self.resolved(self.config.on_disk)
-        client = self._get_client()
+        client = self.create_client()
 
         try:
             live_vectors = (await client.get_collection(name)).config.params.vectors
@@ -322,7 +322,7 @@ class Collection(Resource[CollectionConfig, CollectionOutputs]):
 
         Idempotent: Succeeds if collection doesn't exist.
         """
-        client = self._get_client()
+        client = self.create_client()
 
         try:
             name = self.resolved(self.config.name)
@@ -344,7 +344,7 @@ class Collection(Resource[CollectionConfig, CollectionOutputs]):
             UnexpectedResponse: If Qdrant fails the lookup for a reason other than a missing collection.
         """
         name = self.resolved(self.config.name)
-        client = self._get_client()
+        client = self.create_client()
 
         try:
             info = await client.get_collection(name)
