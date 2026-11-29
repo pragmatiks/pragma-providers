@@ -427,10 +427,8 @@ class Agent(AgnoResource[AgentConfig, AgentOutputs, AgentSpec]):
     def collect_pip_dependencies(self) -> list[str]:
         """Aggregate pip dependencies from all tool and knowledge dependencies.
 
-        Note: This method accesses dependency._resolved directly instead of using
-        await resolve(). This is intentional because resolve_spec() is always called
-        first (in build_outputs), which resolves all dependencies. This method is
-        synchronous and simply reads the already-resolved values.
+        Note: Reads already-resolved dependency values; call only after
+        resolve_spec() has resolved all dependencies.
 
         Returns:
             Deduplicated list of pip packages required.
