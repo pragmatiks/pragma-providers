@@ -101,7 +101,7 @@ class Domain(Resource[DomainConfig, DomainOutputs]):
         """
         return self.resolved(self.config.access_token).get_secret_value()
 
-    def _query_params(self) -> dict[str, str]:
+    def build_query_params(self) -> dict[str, str]:
         """Build common query parameters for API requests.
 
         Returns:
@@ -114,7 +114,7 @@ class Domain(Resource[DomainConfig, DomainOutputs]):
 
         return params
 
-    def _build_outputs(self, data: dict) -> DomainOutputs:
+    def build_outputs(self, data: dict) -> DomainOutputs:
         """Build outputs from Vercel domain API response data.
 
         Args:
@@ -164,12 +164,12 @@ class Domain(Resource[DomainConfig, DomainOutputs]):
         async with create_vercel_client(self.reveal_access_token()) as client:
             response = await client.post(
                 f"/v10/projects/{self.config.project_id}/domains",
-                params=self._query_params(),
+                params=self.build_query_params(),
                 json={"name": self.config.domain, **self.build_settings_body()},
             )
             await raise_for_create_status(response, f"Vercel domain {self.config.domain}")
 
-            return self._build_outputs(response.json())
+            return self.build_outputs(response.json())
 
     async def on_observe(self) -> DomainOutputs | None:
         """Read the domain from its project.
@@ -178,12 +178,12 @@ class Domain(Resource[DomainConfig, DomainOutputs]):
             DomainOutputs, or ``None`` if the domain is not attached.
         """
         async with create_vercel_client(self.reveal_access_token()) as client:
-            domain = await fetch_optional_json(client, self.domain_path(), self._query_params())
+            domain = await fetch_optional_json(client, self.domain_path(), self.build_query_params())
 
         if domain is None:
             return None
 
-        return self._build_outputs(domain)
+        return self.build_outputs(domain)
 
     async def on_update(self, previous_config: DomainConfig | None) -> DomainOutputs:
         """Apply the redirect and git branch settings to the attached domain.
@@ -197,12 +197,12 @@ class Domain(Resource[DomainConfig, DomainOutputs]):
         async with create_vercel_client(self.reveal_access_token()) as client:
             response = await client.patch(
                 self.domain_path(),
-                params=self._query_params(),
+                params=self.build_query_params(),
                 json=self.build_settings_body(),
             )
             await raise_for_status(response)
 
-            return self._build_outputs(response.json())
+            return self.build_outputs(response.json())
 
     async def on_delete(self) -> None:
         """Remove the custom domain from the project.
@@ -210,7 +210,7 @@ class Domain(Resource[DomainConfig, DomainOutputs]):
         Succeeds if the domain is not attached to the project.
         """
         async with create_vercel_client(self.reveal_access_token()) as client:
-            response = await client.delete(self.domain_path(), params=self._query_params())
+            response = await client.delete(self.domain_path(), params=self.build_query_params())
 
             if response.status_code == 404:
                 return
@@ -225,7 +225,7 @@ class Domain(Resource[DomainConfig, DomainOutputs]):
             ``down`` when the domain is not attached.
         """
         async with create_vercel_client(self.reveal_access_token()) as client:
-            data = await fetch_optional_json(client, self.domain_path(), self._query_params())
+            data = await fetch_optional_json(client, self.domain_path(), self.build_query_params())
 
         if data is None:
             return Vitals(status="down", message=f"Domain {self.config.domain} is not attached")
