@@ -75,7 +75,7 @@ class RepositoryOutputs(Outputs):
     visibility: str
 
 
-def _build_create_body(config: RepositoryConfig) -> dict[str, Any]:
+def build_create_body(config: RepositoryConfig) -> dict[str, Any]:
     """Build the API request body for repository creation.
 
     Args:
@@ -102,7 +102,7 @@ def _build_create_body(config: RepositoryConfig) -> dict[str, Any]:
     }
 
 
-def _build_update_body(config: RepositoryConfig) -> dict[str, Any]:
+def build_update_body(config: RepositoryConfig) -> dict[str, Any]:
     """Build the API request body for repository update.
 
     Only includes mutable fields. Owner and name are immutable.
@@ -126,7 +126,7 @@ def _build_update_body(config: RepositoryConfig) -> dict[str, Any]:
     }
 
 
-def _build_outputs(data: dict[str, Any]) -> RepositoryOutputs:
+def build_outputs(data: dict[str, Any]) -> RepositoryOutputs:
     """Build outputs from GitHub repository API response data.
 
     Args:
@@ -261,7 +261,7 @@ class Repository(Resource[RepositoryConfig, RepositoryOutputs]):
             ValueError: If ``owner`` is neither a usable organization nor the token's user.
         """
         async with create_github_client(self.reveal_access_token()) as client:
-            body = _build_create_body(self.config)
+            body = build_create_body(self.config)
 
             response = await client.post(f"/orgs/{self.config.owner}/repos", json=body)
 
@@ -283,7 +283,7 @@ class Repository(Resource[RepositoryConfig, RepositoryOutputs]):
 
             await raise_for_status(response)
 
-            return _build_outputs(response.json())
+            return build_outputs(response.json())
 
     async def on_observe(self) -> RepositoryOutputs | None:
         """Read the repository at ``owner/name``.
@@ -301,7 +301,7 @@ class Repository(Resource[RepositoryConfig, RepositoryOutputs]):
         if repository is None:
             return None
 
-        return _build_outputs(repository)
+        return build_outputs(repository)
 
     async def on_update(self, previous_config: RepositoryConfig | None) -> RepositoryOutputs:
         """Apply every mutable repository setting.
@@ -317,11 +317,11 @@ class Repository(Resource[RepositoryConfig, RepositoryOutputs]):
                 repository moved to another owner or name.
         """
         async with create_github_client(self.reveal_access_token()) as client:
-            update_body = _build_update_body(self.config)
+            update_body = build_update_body(self.config)
             response = await client.patch(self.repository_path(), json=update_body)
             await raise_for_status(response)
 
-            return _build_outputs(response.json())
+            return build_outputs(response.json())
 
     async def on_delete(self) -> None:
         """Delete the GitHub repository.
