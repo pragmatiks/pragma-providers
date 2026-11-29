@@ -82,7 +82,7 @@ jobs:
   publish:
     needs: [build]
     runs-on: ubuntu-latest
-    environment: pypi
+    environment: pragmatiks-registry
     permissions:
       contents: read
     steps:
