@@ -394,7 +394,7 @@ class GKE(Resource[GKEConfig, GKEOutputs]):
                 field: outputs.credentials_json
     """
 
-    def _get_client(self) -> ClusterManagerAsyncClient:
+    def create_client(self) -> ClusterManagerAsyncClient:
         """Get Cluster Manager async client with user-provided credentials.
 
         Returns:
@@ -408,7 +408,7 @@ class GKE(Resource[GKEConfig, GKEOutputs]):
         credentials = service_account.Credentials.from_service_account_info(creds_data)
         return ClusterManagerAsyncClient(credentials=credentials)
 
-    def _cluster_path(self) -> str:
+    def cluster_path(self) -> str:
         """Build cluster resource path.
 
         Returns:
@@ -416,7 +416,7 @@ class GKE(Resource[GKEConfig, GKEOutputs]):
         """
         return f"projects/{self.config.project_id}/locations/{self.config.location}/clusters/{self.config.name}"
 
-    def _parent_path(self) -> str:
+    def parent_path(self) -> str:
         """Build parent resource path for cluster creation.
 
         Returns:
@@ -424,7 +424,7 @@ class GKE(Resource[GKEConfig, GKEOutputs]):
         """
         return f"projects/{self.config.project_id}/locations/{self.config.location}"
 
-    def _build_outputs(self, cluster: Cluster) -> GKEOutputs:
+    def build_outputs(self, cluster: Cluster) -> GKEOutputs:
         """Build outputs from cluster object.
 
         Returns:
@@ -471,7 +471,7 @@ class GKE(Resource[GKEConfig, GKEOutputs]):
         cluster = Cluster()
 
         async for _ in poll_until(deadline):
-            cluster = await client.get_cluster(request=GetClusterRequest(name=self._cluster_path()))
+            cluster = await client.get_cluster(request=GetClusterRequest(name=self.cluster_path()))
 
             if cluster.status in (Cluster.Status.RUNNING, Cluster.Status.RECONCILING, Cluster.Status.DEGRADED):
                 return cluster
@@ -485,12 +485,12 @@ class GKE(Resource[GKEConfig, GKEOutputs]):
                 raise RuntimeError(msg)
 
         message = (
-            f"Cluster {self._cluster_path()} did not start serving by the operation deadline; "
+            f"Cluster {self.cluster_path()} did not start serving by the operation deadline; "
             f"last status: {cluster.status.name} ({cluster.status_message or 'no status message'})"
         )
         raise TimeoutError(message)
 
-    async def _wait_for_deletion(self, client: ClusterManagerAsyncClient, deadline: float) -> None:
+    async def wait_for_deletion(self, client: ClusterManagerAsyncClient, deadline: float) -> None:
         """Poll until the cluster is deleted.
 
         Args:
@@ -502,14 +502,14 @@ class GKE(Resource[GKEConfig, GKEOutputs]):
         """
         async for _ in poll_until(deadline):
             try:
-                await client.get_cluster(request=GetClusterRequest(name=self._cluster_path()))
+                await client.get_cluster(request=GetClusterRequest(name=self.cluster_path()))
             except NotFound:
                 return
 
-        msg = f"Cluster {self._cluster_path()} was not deleted by the operation deadline"
+        msg = f"Cluster {self.cluster_path()} was not deleted by the operation deadline"
         raise TimeoutError(msg)
 
-    def _build_cluster_config(self) -> Cluster:
+    def build_cluster_config(self) -> Cluster:
         """Build cluster configuration object.
 
         Returns:
@@ -550,8 +550,8 @@ class GKE(Resource[GKEConfig, GKEOutputs]):
         return MarkerTarget(
             resource_id=self.id,
             type_name="gke",
-            object_path=self._cluster_path(),
-            subject=f"GKE cluster {self.config.name} in {self._parent_path()}",
+            object_path=self.cluster_path(),
+            subject=f"GKE cluster {self.config.name} in {self.parent_path()}",
         )
 
     async def fetch_cluster(self, client: ClusterManagerAsyncClient) -> Cluster | None:
@@ -567,7 +567,7 @@ class GKE(Resource[GKEConfig, GKEOutputs]):
             GoogleAPICallError: If the read fails for any reason other than the cluster being absent.
         """
         try:
-            return await client.get_cluster(request=GetClusterRequest(name=self._cluster_path()))
+            return await client.get_cluster(request=GetClusterRequest(name=self.cluster_path()))
         except NotFound:
             return None
 
@@ -581,13 +581,13 @@ class GKE(Resource[GKEConfig, GKEOutputs]):
             AlreadyExistsError: If a cluster with ``name`` that this resource did not create
                 already exists in the location.
         """
-        client = self._get_client()
+        client = self.create_client()
 
         try:
             await client.create_cluster(
                 request=CreateClusterRequest(
-                    parent=self._parent_path(),
-                    cluster=self._build_cluster_config(),
+                    parent=self.parent_path(),
+                    cluster=self.build_cluster_config(),
                 )
             )
         except AlreadyExists:
@@ -603,7 +603,7 @@ class GKE(Resource[GKEConfig, GKEOutputs]):
 
         cluster = await self.wait_for_serving(client, compute_operation_deadline())
 
-        return self._build_outputs(cluster)
+        return self.build_outputs(cluster)
 
     async def on_observe(self) -> GKEOutputs | None:
         """Read the cluster named by ``project_id``, ``location`` and ``name``.
@@ -615,7 +615,7 @@ class GKE(Resource[GKEConfig, GKEOutputs]):
             AlreadyExistsError: If the cluster carries no ``pragma_resource`` resource label naming this
                 resource.
         """
-        client = self._get_client()
+        client = self.create_client()
         cluster = await self.fetch_cluster(client)
 
         if cluster is None:
@@ -623,7 +623,7 @@ class GKE(Resource[GKEConfig, GKEOutputs]):
 
         check_resource_marker(cluster.resource_labels, self.build_marker_target(), MarkerRefusal.OBSERVE)
 
-        return self._build_outputs(cluster)
+        return self.build_outputs(cluster)
 
     async def on_update(self, previous_config: GKEConfig | None) -> GKEOutputs:
         """Apply ``release_channel`` to the cluster when its live channel differs, and wait until it serves.
@@ -645,7 +645,7 @@ class GKE(Resource[GKEConfig, GKEOutputs]):
                 the update fails, or the cluster is in ERROR or STOPPING state.
             FailedPrecondition: If GKE refuses the release-channel update for any other precondition.
         """
-        client = self._get_client()
+        client = self.create_client()
         deadline = compute_operation_deadline()
 
         if not await self.is_release_channel_settled(client):
@@ -655,7 +655,7 @@ class GKE(Resource[GKEConfig, GKEOutputs]):
 
         serving_cluster = await self.wait_for_serving(client, deadline)
 
-        return self._build_outputs(serving_cluster)
+        return self.build_outputs(serving_cluster)
 
     async def is_release_channel_settled(self, client: ClusterManagerAsyncClient) -> bool:
         """Tell whether the cluster's live channel is the configured ``release_channel`` with no cluster update pending.
@@ -671,7 +671,7 @@ class GKE(Resource[GKEConfig, GKEOutputs]):
             True when the live channel matches and no ``UPDATE_CLUSTER`` operation targets the cluster.
         """
         channel = ReleaseChannel.Channel[self.resolved(self.config.release_channel)]
-        live_cluster = await client.get_cluster(request=GetClusterRequest(name=self._cluster_path()))
+        live_cluster = await client.get_cluster(request=GetClusterRequest(name=self.cluster_path()))
 
         if live_cluster.release_channel.channel != channel:
             return False
@@ -692,14 +692,14 @@ class GKE(Resource[GKEConfig, GKEOutputs]):
             The operation GKE started for the update, or None when the live channel already matches.
         """
         channel = ReleaseChannel.Channel[self.resolved(self.config.release_channel)]
-        live_cluster = await client.get_cluster(request=GetClusterRequest(name=self._cluster_path()))
+        live_cluster = await client.get_cluster(request=GetClusterRequest(name=self.cluster_path()))
 
         if live_cluster.release_channel.channel == channel:
             return None
 
         return await client.update_cluster(
             request=UpdateClusterRequest(
-                name=self._cluster_path(),
+                name=self.cluster_path(),
                 update=ClusterUpdate(desired_release_channel=ReleaseChannel(channel=channel)),
             )
         )
@@ -716,7 +716,7 @@ class GKE(Resource[GKEConfig, GKEOutputs]):
             TimeoutError: If a pending operation, the delete operation or the deletion does not finish by the
                 operation deadline.
         """
-        client = self._get_client()
+        client = self.create_client()
         deadline = compute_operation_deadline()
 
         try:
@@ -724,10 +724,10 @@ class GKE(Resource[GKEConfig, GKEOutputs]):
                 client,
                 self.config,
                 self.name,
-                lambda: client.delete_cluster(request=DeleteClusterRequest(name=self._cluster_path())),
+                lambda: client.delete_cluster(request=DeleteClusterRequest(name=self.cluster_path())),
                 deadline,
             )
-            await self._wait_for_deletion(client, deadline)
+            await self.wait_for_deletion(client, deadline)
         except NotFound:
             pass
 
@@ -738,10 +738,10 @@ class GKE(Resource[GKEConfig, GKEOutputs]):
             Vitals: nominal when RUNNING, impaired while DEGRADED, PROVISIONING
             or RECONCILING, down in any other status or when the cluster is absent.
         """
-        client = self._get_client()
+        client = self.create_client()
 
         try:
-            cluster = await client.get_cluster(request=GetClusterRequest(name=self._cluster_path()))
+            cluster = await client.get_cluster(request=GetClusterRequest(name=self.cluster_path()))
         except NotFound:
             return Vitals(
                 status="down",

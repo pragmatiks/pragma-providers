@@ -94,7 +94,7 @@ class Secret(Resource[SecretConfig, SecretOutputs]):
                 field: outputs.credentials_json
     """
 
-    def _get_client(self) -> SecretManagerServiceAsyncClient:
+    def create_client(self) -> SecretManagerServiceAsyncClient:
         """Get Secret Manager async client with user-provided credentials.
 
         Creates a client authenticated with the user's GCP service account
@@ -112,7 +112,7 @@ class Secret(Resource[SecretConfig, SecretOutputs]):
         credentials = service_account.Credentials.from_service_account_info(creds_data)
         return SecretManagerServiceAsyncClient(credentials=credentials)
 
-    def _secret_path(self) -> str:
+    def secret_path(self) -> str:
         """Build secret resource path.
 
         Returns:
@@ -155,7 +155,7 @@ class Secret(Resource[SecretConfig, SecretOutputs]):
             The newest enabled version, or None if the secret has none.
         """
         versions = await client.list_secret_versions(
-            request={"parent": self._secret_path(), "filter": "state:ENABLED", "page_size": 1}
+            request={"parent": self.secret_path(), "filter": "state:ENABLED", "page_size": 1}
         )
 
         async for version in versions:
@@ -206,7 +206,7 @@ class Secret(Resource[SecretConfig, SecretOutputs]):
         return MarkerTarget(
             resource_id=self.id,
             type_name="secret",
-            object_path=self._secret_path(),
+            object_path=self.secret_path(),
             subject=f"Secret {self.config.secret_id} in project {self.config.project_id}",
         )
 
@@ -223,7 +223,7 @@ class Secret(Resource[SecretConfig, SecretOutputs]):
             GoogleAPICallError: If the read fails for any reason other than the secret being absent.
         """
         try:
-            return await client.get_secret(name=self._secret_path())
+            return await client.get_secret(name=self.secret_path())
         except NotFound:
             return None
 
@@ -237,7 +237,7 @@ class Secret(Resource[SecretConfig, SecretOutputs]):
             AlreadyExistsError: If a secret with ``secret_id`` that this resource did not
                 create already exists in the project.
         """
-        client = self._get_client()
+        client = self.create_client()
         parent = f"projects/{self.config.project_id}"
 
         try:
@@ -272,7 +272,7 @@ class Secret(Resource[SecretConfig, SecretOutputs]):
         Raises:
             AlreadyExistsError: If the secret carries no ``pragma_resource`` label naming this resource.
         """
-        client = self._get_client()
+        client = self.create_client()
         secret = await self.fetch_secret(client)
 
         if secret is None:
@@ -293,8 +293,8 @@ class Secret(Resource[SecretConfig, SecretOutputs]):
         Returns:
             SecretOutputs with the current version info.
         """
-        client = self._get_client()
-        secret = await client.get_secret(name=self._secret_path())
+        client = self.create_client()
+        secret = await client.get_secret(name=self.secret_path())
         version = await self.fetch_latest_enabled_version(client)
 
         if version is None or await self.fetch_payload(client, version) != self.encode_payload():
@@ -307,9 +307,9 @@ class Secret(Resource[SecretConfig, SecretOutputs]):
 
         Idempotent: Succeeds if secret doesn't exist.
         """
-        client = self._get_client()
+        client = self.create_client()
 
         try:
-            await client.delete_secret(name=self._secret_path())
+            await client.delete_secret(name=self.secret_path())
         except NotFound:
             pass

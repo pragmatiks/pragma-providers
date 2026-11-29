@@ -243,7 +243,7 @@ class DatabaseInstance(Resource[DatabaseInstanceConfig, DatabaseInstanceOutputs]
 
         try:
             await execute_insert(
-                service.instances().insert(project=self.config.project_id, body=self._build_instance_body()),
+                service.instances().insert(project=self.config.project_id, body=self.build_instance_body()),
                 target.subject,
             )
         except AlreadyExistsError:
@@ -256,9 +256,9 @@ class DatabaseInstance(Resource[DatabaseInstanceConfig, DatabaseInstanceOutputs]
             log_conflict_recognized(target)
             return await self.on_update(None)
 
-        instance = await self._wait_for_runnable(service, compute_operation_deadline())
+        instance = await self.wait_for_runnable(service, compute_operation_deadline())
 
-        return self._build_outputs(instance)
+        return self.build_outputs(instance)
 
     async def on_observe(self) -> DatabaseInstanceOutputs | None:
         """Read the instance named by ``project_id`` and ``instance_name``.
@@ -278,7 +278,7 @@ class DatabaseInstance(Resource[DatabaseInstanceConfig, DatabaseInstanceOutputs]
 
         check_resource_marker(extract_user_labels(instance), self.build_marker_target(), MarkerRefusal.OBSERVE)
 
-        return self._build_outputs(instance)
+        return self.build_outputs(instance)
 
     async def on_update(self, previous_config: DatabaseInstanceConfig | None) -> DatabaseInstanceOutputs:
         """Apply every mutable setting of the configuration to the instance.
@@ -307,15 +307,15 @@ class DatabaseInstance(Resource[DatabaseInstanceConfig, DatabaseInstanceOutputs]
                 service.instances().patch(
                     project=self.config.project_id,
                     instance=self.config.instance_name,
-                    body=self._build_patch_body(),
+                    body=self.build_patch_body(),
                 )
             ),
             deadline,
         )
 
-        instance = await self._wait_for_runnable(service, deadline)
+        instance = await self.wait_for_runnable(service, deadline)
 
-        return self._build_outputs(instance)
+        return self.build_outputs(instance)
 
     async def on_delete(self) -> None:
         """Delete instance.
@@ -345,7 +345,7 @@ class DatabaseInstance(Resource[DatabaseInstanceConfig, DatabaseInstanceOutputs]
             deadline,
         )
 
-        await self._wait_for_deletion(service, deadline)
+        await self.wait_for_deletion(service, deadline)
 
     async def vitals(self) -> Vitals:
         """Report the instance's vitals from its Cloud SQL state.
@@ -416,13 +416,13 @@ class DatabaseInstance(Resource[DatabaseInstanceConfig, DatabaseInstanceOutputs]
         for entry in entries:
             yield LogEntry(
                 timestamp=entry.timestamp,
-                level=self._severity_to_level(entry),
+                level=self.severity_to_level(entry),
                 message=str(entry.payload) if entry.payload else "",
                 metadata={"log_name": entry.log_name} if entry.log_name else None,
             )
 
     @staticmethod
-    def _severity_to_level(entry: Any) -> Literal["debug", "info", "warn", "error"]:
+    def severity_to_level(entry: Any) -> Literal["debug", "info", "warn", "error"]:
         """Convert Cloud Logging severity to log level.
 
         Returns:
@@ -443,7 +443,7 @@ class DatabaseInstance(Resource[DatabaseInstanceConfig, DatabaseInstanceOutputs]
         return "info"
 
     @staticmethod
-    def _generate_root_password() -> str:
+    def generate_root_password() -> str:
         """Generate a secure random password for the root user.
 
         Returns:
@@ -452,7 +452,7 @@ class DatabaseInstance(Resource[DatabaseInstanceConfig, DatabaseInstanceOutputs]
         alphabet = string.ascii_letters + string.digits
         return "".join(secrets.choice(alphabet) for _ in range(24))
 
-    def _build_outputs(self, instance: dict) -> DatabaseInstanceOutputs:
+    def build_outputs(self, instance: dict) -> DatabaseInstanceOutputs:
         """Build outputs from instance dict.
 
         Returns:
@@ -476,7 +476,7 @@ class DatabaseInstance(Resource[DatabaseInstanceConfig, DatabaseInstanceOutputs]
             logs_url=logs_url,
         )
 
-    async def _wait_for_runnable(self, service: Any, deadline: float) -> dict:
+    async def wait_for_runnable(self, service: Any, deadline: float) -> dict:
         """Poll instance until it reaches RUNNABLE state.
 
         Args:
@@ -510,7 +510,7 @@ class DatabaseInstance(Resource[DatabaseInstanceConfig, DatabaseInstanceOutputs]
         msg = f"Instance {self.config.instance_name} did not reach RUNNABLE state by the operation deadline"
         raise TimeoutError(msg)
 
-    async def _wait_for_deletion(self, service: Any, deadline: float) -> None:
+    async def wait_for_deletion(self, service: Any, deadline: float) -> None:
         """Poll until instance is deleted.
 
         Args:
@@ -532,7 +532,7 @@ class DatabaseInstance(Resource[DatabaseInstanceConfig, DatabaseInstanceOutputs]
         msg = f"Instance {self.config.instance_name} was not deleted by the operation deadline"
         raise TimeoutError(msg)
 
-    def _build_instance_body(self) -> dict:
+    def build_instance_body(self) -> dict:
         """Build instance body for create request.
 
         Returns:
@@ -565,10 +565,10 @@ class DatabaseInstance(Resource[DatabaseInstanceConfig, DatabaseInstanceOutputs]
             "region": self.config.region,
             "databaseVersion": self.config.database_version,
             "settings": settings,
-            "rootPassword": self._generate_root_password(),
+            "rootPassword": self.generate_root_password(),
         }
 
-    def _build_patch_body(self) -> dict:
+    def build_patch_body(self) -> dict:
         """Build patch body for update request (mutable settings only).
 
         The body carries the resource marker in ``settings.userLabels``. Cloud SQL merges a patch
