@@ -1,3 +1,14 @@
+## kubernetes-v2.6.4 (2026-11-29)
+
+### Fix
+
+- **deps**: update pragmatiks-sdk to v35.0.1 (#229)
+
+### Refactor
+
+- **kubernetes**: name the client prerequisite check (PRA-1061)
+- **kubernetes**: drop habitual leading underscores (PRA-1061)
+
 ## kubernetes-v2.6.3 (2026-11-29)
 
 ### Fix
