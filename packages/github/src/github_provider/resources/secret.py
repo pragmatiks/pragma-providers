@@ -67,7 +67,7 @@ class SecretOutputs(Outputs):
     updated_at: str
 
 
-def _encrypt_secret(public_key_b64: str, secret_value: str) -> str:
+def encrypt_secret(public_key_b64: str, secret_value: str) -> str:
     """Encrypt a secret value using the repository's NaCl public key.
 
     Args:
@@ -158,7 +158,7 @@ class Secret(Resource[SecretConfig, SecretOutputs]):
         """
         return self.resolved(self.config.access_token).get_secret_value()
 
-    def _is_environment_secret(self) -> bool:
+    def is_environment_secret(self) -> bool:
         """Check whether this secret is scoped to an environment.
 
         Returns:
@@ -175,12 +175,12 @@ class Secret(Resource[SecretConfig, SecretOutputs]):
         """
         repository_path = f"/repos/{self.config.owner}/{self.config.repository}"
 
-        if self._is_environment_secret():
+        if self.is_environment_secret():
             return f"{repository_path}/environments/{self.config.environment_name}/secrets/{self.config.secret_name}"
 
         return f"{repository_path}/actions/secrets/{self.config.secret_name}"
 
-    async def _fetch_public_key(self, client: Any) -> tuple[str, str]:
+    async def fetch_public_key(self, client: Any) -> tuple[str, str]:
         """Fetch the public key for secret encryption.
 
         Uses the environment public key endpoint when the secret is
@@ -192,7 +192,7 @@ class Secret(Resource[SecretConfig, SecretOutputs]):
         Returns:
             Tuple of (key_b64, key_id).
         """
-        if self._is_environment_secret():
+        if self.is_environment_secret():
             response = await client.get(
                 f"/repos/{self.config.owner}/{self.config.repository}"
                 f"/environments/{self.config.environment_name}/secrets/public-key",
@@ -207,7 +207,7 @@ class Secret(Resource[SecretConfig, SecretOutputs]):
 
         return data["key"], data["key_id"]
 
-    async def _put_secret(self, client: Any, encrypted_value: str, key_id: str) -> None:
+    async def put_secret(self, client: Any, encrypted_value: str, key_id: str) -> None:
         """Create or replace the secret with the encrypted value.
 
         Args:
@@ -223,7 +223,7 @@ class Secret(Resource[SecretConfig, SecretOutputs]):
         response = await client.put(self.secret_path(), json=body)
         await raise_for_status(response)
 
-    async def _fetch_secret_metadata(self, client: Any) -> dict[str, Any]:
+    async def fetch_secret_metadata(self, client: Any) -> dict[str, Any]:
         """Fetch secret metadata (name, timestamps).
 
         Args:
@@ -237,7 +237,7 @@ class Secret(Resource[SecretConfig, SecretOutputs]):
 
         return response.json()
 
-    def _build_outputs(self, metadata: dict[str, Any]) -> SecretOutputs:
+    def build_outputs(self, metadata: dict[str, Any]) -> SecretOutputs:
         """Build outputs from secret metadata.
 
         Args:
@@ -246,7 +246,7 @@ class Secret(Resource[SecretConfig, SecretOutputs]):
         Returns:
             SecretOutputs with secret metadata.
         """
-        scope = "environment" if self._is_environment_secret() else "repository"
+        scope = "environment" if self.is_environment_secret() else "repository"
 
         return SecretOutputs(
             secret_name=metadata["name"],
@@ -256,19 +256,19 @@ class Secret(Resource[SecretConfig, SecretOutputs]):
             updated_at=metadata.get("updated_at", ""),
         )
 
-    async def _apply_secret(self) -> SecretOutputs:
+    async def apply_secret(self) -> SecretOutputs:
         """Encrypt and create or replace the secret.
 
         Returns:
             SecretOutputs with secret metadata.
         """
         async with create_github_client(self.reveal_access_token()) as client:
-            key_b64, key_id = await self._fetch_public_key(client)
-            encrypted_value = _encrypt_secret(key_b64, self.resolved(self.config.secret_value).get_secret_value())
-            await self._put_secret(client, encrypted_value, key_id)
-            metadata = await self._fetch_secret_metadata(client)
+            key_b64, key_id = await self.fetch_public_key(client)
+            encrypted_value = encrypt_secret(key_b64, self.resolved(self.config.secret_value).get_secret_value())
+            await self.put_secret(client, encrypted_value, key_id)
+            metadata = await self.fetch_secret_metadata(client)
 
-            return self._build_outputs(metadata)
+            return self.build_outputs(metadata)
 
     async def on_create(self) -> SecretOutputs:
         """Create a GitHub secret.
@@ -284,7 +284,7 @@ class Secret(Resource[SecretConfig, SecretOutputs]):
                 client, self.secret_path(), f"Secret {self.config.secret_name!r} at {self.secret_path()}"
             )
 
-        return await self._apply_secret()
+        return await self.apply_secret()
 
     async def on_observe(self) -> SecretOutputs | None:
         """Read the secret's metadata.
@@ -302,7 +302,7 @@ class Secret(Resource[SecretConfig, SecretOutputs]):
         if metadata is None:
             return None
 
-        return self._build_outputs(metadata)
+        return self.build_outputs(metadata)
 
     async def on_update(self, previous_config: SecretConfig | None) -> SecretOutputs:
         """Update the secret value.
@@ -316,7 +316,7 @@ class Secret(Resource[SecretConfig, SecretOutputs]):
         Returns:
             SecretOutputs with updated secret metadata.
         """
-        return await self._apply_secret()
+        return await self.apply_secret()
 
     async def on_delete(self) -> None:
         """Delete the GitHub secret.

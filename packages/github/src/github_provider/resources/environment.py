@@ -84,7 +84,7 @@ class EnvironmentOutputs(Outputs):
     reviewers_count: int
 
 
-def _build_create_body(config: EnvironmentConfig, previous_config: EnvironmentConfig | None) -> dict[str, Any]:
+def build_create_body(config: EnvironmentConfig, previous_config: EnvironmentConfig | None) -> dict[str, Any]:
     """Build the API request body for environment creation or update.
 
     Sends ``wait_timer`` and ``reviewers`` only when protection rules are
@@ -114,7 +114,7 @@ def _build_create_body(config: EnvironmentConfig, previous_config: EnvironmentCo
     }
 
 
-def _build_outputs(data: dict[str, Any], owner: str, repository: str) -> EnvironmentOutputs:
+def build_outputs(data: dict[str, Any], owner: str, repository: str) -> EnvironmentOutputs:
     """Build outputs from GitHub environment API response data.
 
     Args:
@@ -203,7 +203,7 @@ class Environment(Resource[EnvironmentConfig, EnvironmentOutputs]):
         """
         return f"/repos/{self.config.owner}/{self.config.repository}/environments/{self.config.environment_name}"
 
-    async def _apply_environment(self, previous_config: EnvironmentConfig | None) -> EnvironmentOutputs:
+    async def apply_environment(self, previous_config: EnvironmentConfig | None) -> EnvironmentOutputs:
         """Create or update the environment and return outputs.
 
         Args:
@@ -213,11 +213,11 @@ class Environment(Resource[EnvironmentConfig, EnvironmentOutputs]):
             EnvironmentOutputs with environment details.
         """
         async with create_github_client(self.reveal_access_token()) as client:
-            body = _build_create_body(self.config, previous_config)
+            body = build_create_body(self.config, previous_config)
             response = await client.put(self.environment_path(), json=body)
             await raise_for_status(response)
 
-            return _build_outputs(
+            return build_outputs(
                 response.json(), self.resolved(self.config.owner), self.resolved(self.config.repository)
             )
 
@@ -237,7 +237,7 @@ class Environment(Resource[EnvironmentConfig, EnvironmentOutputs]):
                 f"Environment {self.config.environment_name!r} on {self.config.owner}/{self.config.repository}",
             )
 
-        return await self._apply_environment(None)
+        return await self.apply_environment(None)
 
     async def on_observe(self) -> EnvironmentOutputs | None:
         """Read the deployment environment.
@@ -255,7 +255,7 @@ class Environment(Resource[EnvironmentConfig, EnvironmentOutputs]):
         if environment is None:
             return None
 
-        return _build_outputs(environment, self.resolved(self.config.owner), self.resolved(self.config.repository))
+        return build_outputs(environment, self.resolved(self.config.owner), self.resolved(self.config.repository))
 
     async def on_update(self, previous_config: EnvironmentConfig | None) -> EnvironmentOutputs:
         """Update the environment configuration.
@@ -266,7 +266,7 @@ class Environment(Resource[EnvironmentConfig, EnvironmentOutputs]):
         Returns:
             EnvironmentOutputs with updated environment details.
         """
-        return await self._apply_environment(previous_config)
+        return await self.apply_environment(previous_config)
 
     async def on_delete(self) -> None:
         """Delete the deployment environment.
