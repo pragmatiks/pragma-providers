@@ -100,7 +100,7 @@ def build_output_config_param(
     return {"effort": effort}
 
 
-def check_thinking_fields(
+def validate_thinking_fields(
     thinking_mode: Field[ThinkingMode],
     thinking_budget_tokens: Field[int] | None,
     effort: Field[EffortLevel] | None,
@@ -211,7 +211,7 @@ class AnthropicModelSpec(AgnoSpec):
             ValueError: If ``thinking_budget_tokens`` is greater than or
                 equal to ``max_tokens``.
         """
-        check_thinking_fields(self.thinking_mode, self.thinking_budget_tokens, self.effort)
+        validate_thinking_fields(self.thinking_mode, self.thinking_budget_tokens, self.effort)
 
         if (
             self.thinking_budget_tokens is not None
@@ -283,7 +283,7 @@ class AnthropicModelConfig(ModelConfig):
                 are concrete integers and the budget is greater than or
                 equal to ``max_tokens``.
         """
-        check_thinking_fields(self.thinking_mode, self.thinking_budget_tokens, self.effort)
+        validate_thinking_fields(self.thinking_mode, self.thinking_budget_tokens, self.effort)
 
         if (
             isinstance(self.thinking_budget_tokens, int)
