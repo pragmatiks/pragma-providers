@@ -2,7 +2,7 @@
 
 Official Pragmatiks providers (GCP, Kubernetes, Supabase, Vercel, GitHub, Pragma, Qdrant, Agno). Each handles resource lifecycle events by calling a vendor API and returning outputs to the platform. The providers form one uv workspace: each `packages/<provider>` is its own package, version and changelog, published to the Pragmatiks registry only, never PyPI.
 
-Delivery: pragma-kit `project-instructions.md`. Engineering rules: the `pragma-kit:engineering-principles` skill; load it before planning, writing or reviewing a change. Tasks, environments and lockfiles: `docs/development.md`. Releases and publishing: `docs/releasing.md`.
+Delivery: the `pragma-kit:delivery` skill. Engineering rules: the `pragma-kit:engineering-principles` skill; load it before planning, writing or reviewing a change. Tasks, environments and lockfiles: `docs/development.md`. Releases and publishing: `docs/releasing.md`.
 
 ## Gotchas
 
