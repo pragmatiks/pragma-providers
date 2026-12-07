@@ -6,7 +6,7 @@ keywords = ["platform", "secrets", "configuration", "files"]
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
-    "pragmatiks-sdk>=35.1.0",
+    "pragmatiks-sdk>=38.0.0",
     "httpx>=0.28.0",
 ]
 
