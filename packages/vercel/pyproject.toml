@@ -6,7 +6,7 @@ keywords = ["vercel", "hosting", "git-deployments", "projects", "domains", "fron
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
-    "pragmatiks-sdk>=35.1.0",
+    "pragmatiks-sdk>=38.1.0",
     "httpx>=0.28.0",
 ]
 
