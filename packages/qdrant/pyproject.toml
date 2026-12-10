@@ -6,7 +6,7 @@ keywords = ["vector-database", "search", "ai", "embeddings"]
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
-    "pragmatiks-sdk>=35.1.0",
+    "pragmatiks-sdk>=38.1.3",
     "pragmatiks-kubernetes>=2.6.2",
     "pragmatiks-pragma>=8.1.2",
     "qdrant-client>=1.16.0",
