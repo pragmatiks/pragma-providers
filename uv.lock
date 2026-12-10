@@ -1852,7 +1852,7 @@ requires-dist = [
     { name = "fastapi", extras = ["standard"], specifier = ">=0.115.0" },
     { name = "mcp", specifier = ">=1.26.0" },
     { name = "pragmatiks-kubernetes", editable = "packages/kubernetes" },
-    { name = "pragmatiks-sdk", specifier = ">=35.1.0" },
+    { name = "pragmatiks-sdk", specifier = ">=38.1.2" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.0.0" },
     { name = "sqlalchemy", specifier = ">=2.0.0" },
 ]
@@ -1889,7 +1889,7 @@ requires-dist = [
     { name = "google-cloud-container", specifier = ">=2.50.0" },
     { name = "google-cloud-logging", specifier = ">=3.10.0" },
     { name = "google-cloud-secret-manager", specifier = ">=2.20.0" },
-    { name = "pragmatiks-sdk", specifier = ">=35.1.0" },
+    { name = "pragmatiks-sdk", specifier = ">=38.1.2" },
 ]
 
 [package.metadata.requires-dev]
@@ -1917,7 +1917,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "httpx", specifier = ">=0.28.0" },
-    { name = "pragmatiks-sdk", specifier = ">=35.1.0" },
+    { name = "pragmatiks-sdk", specifier = ">=38.1.2" },
     { name = "pynacl", specifier = ">=1.5.0" },
 ]
 
@@ -1950,7 +1950,7 @@ requires-dist = [
     { name = "google-auth", specifier = ">=2.30.0" },
     { name = "lightkube", specifier = ">=0.15.0" },
     { name = "pragmatiks-gcp", editable = "packages/gcp" },
-    { name = "pragmatiks-sdk", specifier = ">=35.1.0" },
+    { name = "pragmatiks-sdk", specifier = ">=38.1.2" },
     { name = "requests", specifier = ">=2.32.0" },
 ]
 
@@ -1978,7 +1978,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "httpx", specifier = ">=0.28.0" },
-    { name = "pragmatiks-sdk", specifier = ">=35.1.0" },
+    { name = "pragmatiks-sdk", specifier = ">=38.1.2" },
 ]
 
 [package.metadata.requires-dev]
@@ -2008,7 +2008,7 @@ dev = [
 requires-dist = [
     { name = "pragmatiks-kubernetes", editable = "packages/kubernetes" },
     { name = "pragmatiks-pragma", editable = "packages/pragma" },
-    { name = "pragmatiks-sdk", specifier = ">=35.1.0" },
+    { name = "pragmatiks-sdk", specifier = ">=38.1.2" },
     { name = "qdrant-client", specifier = ">=1.16.0" },
 ]
 
@@ -2020,7 +2020,7 @@ dev = [
 
 [[package]]
 name = "pragmatiks-sdk"
-version = "35.1.0"
+version = "38.1.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "httpx" },
@@ -2030,9 +2030,9 @@ dependencies = [
     { name = "pyyaml" },
     { name = "structlog" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/8d/c0/c9ef2a5bc9cbeb65efb339df6cbdd5d143a2153eec83dd44e0feead7956a/pragmatiks_sdk-35.1.0.tar.gz", hash = "sha256:899639cd02913c2f4934ba2b4bbc217ee54c18396e6591024d13f94f07c71bea", size = 154301, upload-time = "2026-11-29T19:39:56.422Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/ff/4e/87acf1c4e942351f96562bac0b367791a10d217982dc3c2befb251b2bff8/pragmatiks_sdk-38.1.2.tar.gz", hash = "sha256:be72bbdc9f9997b365d503422434638185747b8873576d15b60b5bbe64e35a7b", size = 158634, upload-time = "2026-12-10T14:35:21.581Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/e6/e0/2b0ee7a385a0212648bf723cd1d72e0db5561ee8de72bd39d53f51c09413/pragmatiks_sdk-35.1.0-py3-none-any.whl", hash = "sha256:32356cab48965a2aa06ea41a4d07a1d95b3a5abbd37af34d43b92c822deedb36", size = 188201, upload-time = "2026-11-29T19:39:55.163Z" },
+    { url = "https://files.pythonhosted.org/packages/c5/ea/7e733cc0f0185d9dcc1776dadeeb127a6bee9e896e786f9f14031f123572/pragmatiks_sdk-38.1.2-py3-none-any.whl", hash = "sha256:e1e26c5e7f9f95388604ec073ff6e30a099e33eaf5ca9c11b870a00acf205caa", size = 191954, upload-time = "2026-12-10T14:35:19.898Z" },
 ]
 
 [[package]]
@@ -2053,7 +2053,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "httpx", specifier = ">=0.28.0" },
-    { name = "pragmatiks-sdk", specifier = ">=35.1.0" },
+    { name = "pragmatiks-sdk", specifier = ">=38.1.2" },
 ]
 
 [package.metadata.requires-dev]
@@ -2080,7 +2080,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "httpx", specifier = ">=0.28.0" },
-    { name = "pragmatiks-sdk", specifier = ">=35.1.0" },
+    { name = "pragmatiks-sdk", specifier = ">=38.1.2" },
 ]
 
 [package.metadata.requires-dev]
